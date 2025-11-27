@@ -1,0 +1,779 @@
+<?php
+if(!isset($_SESSION)) session_start();
+include("../Functions/commonfns.php");
+require("../PDF/fpdf.php");	
+$conn=dbconnect();
+/********************************************************/
+$CurUsId=getCurUserId();
+$select_user="SELECT employeename from security.userdetails where userid=$CurUsId";
+$result=pg_query($conn,$select_user);
+while($Rows=pg_fetch_object($result))
+	{
+		 $employ_name=$Rows->employeename;
+	}
+ $setdate=$_SESSION['setdate'];
+ $startdate=$_SESSION['startdate'];
+ $enddate=$_SESSION['enddate'];
+/********************************************************/
+
+class PDF_MC_Table extends FPDF
+{
+        var $widths;
+		var $aligns;
+		function SetWidths($w)
+		{
+				//Set the array of column widths
+				$this->widths=$w;
+		}
+		function SetAligns($a)
+		{
+				//Set the array of column alignments
+				$this->aligns=$a;
+		}
+		function Row($data,$b=1)
+		{
+				//Calculate the height of the row
+				$nb=0;
+				for($i=0;$i<count($data);$i++)
+						$nb=max($nb,$this->NbLines($this->widths[$i],$data[$i]));
+				$h=5*$nb;
+				//Issue a page break first if needed
+				$this->CheckPageBreak($h);
+				//Draw the cells of the row
+				for($i=0;$i<count($data);$i++)
+				{
+						$w=$this->widths[$i];
+						$a=isset($this->aligns[$i]) ? $this->aligns[$i] : 'R';
+						//Save the current position
+						$x=$this->GetX();
+						$y=$this->GetY();
+						//Draw the border
+						if($b==1)
+								$this->Rect($x,$y,$w,$h);
+						//Print the text
+						$this->MultiCell($w,5,$data[$i],0,$a);
+						//Put the position to the right of the cell
+						$this->SetXY($x+$w,$y);
+				}
+				//Go to the next line
+				$this->Ln($h);
+		}
+		function CheckPageBreak($h)
+		{
+				global $category; 
+				global $flag; 
+				//$this->SetY(-20);
+				
+				//If the height h would cause an overflow, add a new page immediately
+				
+				if($this->GetY()+$h>$this->PageBreakTrigger)
+				{
+						$this->AddPage($this->CurOrientation);
+						$this->SetX(30);
+						
+						if($flag==4)
+						{
+						 $this->SetAligns(array('L'));
+						 $this->SetWidths(array(150));
+						}					
+						if($flag==3)
+						{
+						 $this->SetAligns(array('L'));
+				  		 $this->SetWidths(array("150"));
+						}
+						
+						if($flag==2)
+						{
+						 $this->SetAligns(array('L','L','R','R','R'));
+					     $this->SetWidths(array(40,30,30,25,25));
+						}
+						
+						if($flag==1)
+						{
+						 $this->SetAligns(array('L','R'));
+					     $this->SetWidths(array(125,25));
+						}
+				}
+		}
+		function NbLines($w,$txt)
+		{
+				//Computes the number of lines a MultiCell of width w will take
+				$cw=&$this->CurrentFont['cw'];
+				if($w==0)
+						$w=$this->w-$this->rMargin-$this->x;
+				$wmax=($w-2*$this->cMargin)*1000/$this->FontSize;
+				$s=str_replace("\r",'',$txt);
+				$nb=strlen($s);
+				if($nb>0 and $s[$nb-1]=="\n")
+						$nb--;
+				$sep=-1;
+				$i=0;
+				$j=0;
+				$l=0;
+				$nl=1;
+				while($i<$nb)
+				{
+						$c=$s[$i];
+						if($c=="\n")
+						{
+								$i++;
+								$sep=-1;
+								$j=$i;
+								$l=0;
+								$nl++;
+								continue;
+						}
+						if($c==' ')
+								$sep=$i;
+						$l+=$cw[$c];
+						if($l>$wmax)
+						{
+								if($sep==-1)
+								{
+										if($i==$j)
+												$i++;
+								}
+								else
+										$i=$sep+1;
+								$sep=-1;
+								$j=$i;
+								$l=0;
+								$nl++;
+						}
+						else
+								$i++;
+				}
+				return $nl;
+		}
+		function Ln1()
+		{
+				//Line feed; default value is last cell height
+				$this->x=$this->lMargin;
+				if(is_string($h))
+						$this->y+=$this->lasth;
+				else
+						$this->y+=$h;
+		}
+		function Footer()
+		{
+			$curnt_date=date('d/m/Y');
+			global $employ_name;
+			$this->SetY(-20);
+			$this->SetFont('Arial','I',8);
+			$this->Cell(0,10,'Prepared by :'.$employ_name,0,0,'L');
+			// Position at 1.5 cm from bottom
+			$this->SetY(-15);
+			// Arial italic 8
+			$this->SetFont('Arial','I',8);
+			// Page number
+			
+			$this->Cell(0,10,'Page '.$this->PageNo().'/{nb}',0,0,'C');
+			$this->Cell(0,10,'Date :'.$curnt_date,0,0,'R');
+		}
+		function Header()
+		{
+			//$this->WriteHTML(utf8_decode($heading));  
+			
+			$this->SetWidths(array(150));
+			$title=$_SESSION['title'];
+			$this->SetWidths(array(150));
+			$this->SetFont('times','B',10);
+			$this->SetAligns(array('C'));
+			$this->Row(array("HDS Paying Counter"),0); 
+			$this->Row(array("Medical College Hospital, Trivandrum"),0); 
+			$this->Ln(3);
+			$this->SetFont('times','',7);
+			$this->SetAligns(array('L'));
+			$today=getdisplaydate(date("Y-m-d"));
+			$today.=date(" H:i:s A");
+			$this->Row(array("Printed on ".$today),0); 
+			$this->Ln(3);
+			
+			
+			
+			$this->Ln(3);
+			$this->SetFont('','B','9');
+			$this->SetAligns(array('L'));
+			$this->SetWidths(array(150));
+			$this->Row(array($title),0);
+				
+			$this->Ln(2);
+			
+		 }
+}					
+$pdf=new PDF_MC_Table('P','mm','A4');
+$pdf->Open();
+$pdf->AliasNbPages();
+$pdf->AddPage();
+
+
+$first_date = strtotime($setdate);
+$second_date = strtotime($startdate);
+$offset = $second_date-$first_date; 
+$days= floor($offset/60/60/24);
+
+$total_hand=0;
+$open_bal=0;
+$close_bal=0;
+
+for($j=0;$j<$days;$j++)
+{
+   $open_bal=$open_bal+$close_bal;
+	 $close_bal=0;
+	
+   $sel="select sum(total) as tot from counter.sales_m where bill_date='$setdate'";
+			$res=pg_query($conn,$sel);
+			$row=pg_fetch_object($res);
+			$am=$row->tot;
+			
+	$sel_main_amt="SELECT sum(amount) as amt FROM accounts.daily_expense_d where etype='Main' and edate='$setdate'";
+	
+			$selmainsult=pg_query($conn,$sel_main_amt);
+			$rowresultmain=pg_fetch_object($selmainsult);
+			$main_amt=$rowresultmain->amt;
+			
+	$sel_petty_amt="SELECT sum(amount) as amt FROM accounts.daily_expense_d where etype='Petty' and edate='$setdate'";
+	
+			$selpettysult=pg_query($conn,$sel_petty_amt);
+			$rowresultpetty=pg_fetch_object($selpettysult);
+			$petty_amt=$rowresultpetty->amt;
+			
+	$sel_refund_amt="SELECT sum(amount) as amt FROM accounts.daily_expense_d where etype='Refund' and edate='$setdate'";
+	
+			$selrefundsult=pg_query($conn,$sel_refund_amt);
+			$rowresultrefund=pg_fetch_object($selrefundsult);
+			$refund_amt=$rowresultrefund->amt;
+			
+			$close_bal=($open_bal+$am)-($main_amt+$petty_amt+$refund_amt);
+			 
+			 
+			  $date = new DateTime($setdate);
+			  $date->modify('+1 day');
+			  $setdate=$date->format('Y-m-d');	
+			
+			$open_bal=0;
+			
+}  
+
+		  $open_bal=$close_bal;
+		  
+//echo "<br>"."-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"; 
+		    
+			$first_date = strtotime($startdate);
+			$second_date = strtotime($enddate);
+			$offset = $second_date-$first_date; 
+		    $days= floor($offset/60/60/24);
+
+			$days=$days+1;
+			
+		   for($i=0;$i<$days;$i++)
+		   { 
+		   
+			  $total_shift1=0;$total_shift2=0;$total_shift3=0;$total_shift4=0; $main_amount=0;$petty_amount=0;$refund_amount=0;
+			  $total_balamount1=0;$total_balamount2=0;$total_balamount3=0;$total_balamount4=0;
+			  $ex_cash=0;
+			
+			        $flag=4;
+					
+			        /*$pdf->SetX(30);
+					$pdf->SetAligns(array('L','L','R','R','R'));
+					$pdf->SetWidths(array(40,30,30,25,25));
+					$pdf->Row(array("Counter_Name","Shift","Amount","Refund","Balance"),1);*/
+					
+					$pdf->SetX(30);
+					$pdf->SetAligns(array('L','R','R','R'));
+					$pdf->SetWidths(array(70,30,25,25));
+					$pdf->Row(array("Particulars ","Sales" ,"Refund","Balance"),0);
+					
+					$flag=4;
+					$pdf->SetX(30);
+					$pdf->SetAligns(array('L'));
+					$pdf->SetWidths(array(150));
+					$pdf->Row(array("-------------------------------------------------------------------------------------------------------------------------------------------"),0);
+					
+					$flag=1;
+			        $pdf->SetX(30);
+					$pdf->SetAligns(array('L','R'));
+					$pdf->SetWidths(array(125,25));
+					$open_startdate=getdisplaydate($startdate);
+					$pdf->Row(array("Opening Balance of Date $open_startdate ",$open_bal),0);
+					
+					$flag=3;
+					$pdf->SetX(30);
+					$pdf->SetAligns(array('L'));
+					$pdf->SetWidths(array("150"));
+					$pdf->Row(array(""),0);  
+					
+
+			 $col_date1="SELECT * from parameter.counter_m where status='C'";
+			 $result=pg_query($conn,$col_date1);
+			
+				while($row=pg_fetch_object($result))
+				{
+				    $counter_name=$row->counter_name;
+				    $counter_index=$row->counter_index;
+					$counter_id=$row->counter_id;
+					
+					$selqry="select sum(total) as tot from counter.sales_m where bill_date='$startdate' and  counter_index= $counter_index";
+					$selqry1=$selqry." and shift='1'";
+				    $selresult1=pg_query($conn,$selqry1);
+					$rowresult1=pg_fetch_object($selresult1);
+					$amount1=$rowresult1->tot;
+					if($amount1)
+					{
+						$amount1=$amount1;
+					}
+					else
+					{
+					 $amount1=0.00;
+					}
+					
+					$selRfndqry="select sum(refund_amount) as rfnd_tot from counter.refund_m where refund_date='$startdate' and  counter_index= $counter_index";
+					$selRfndqry1=$selRfndqry." and shift='1'";
+					$selrefndres1=pg_query($conn,$selRfndqry1);
+					$rowrfndres1=pg_fetch_object($selrefndres1);
+					$refamount1=$rowrfndres1->rfnd_tot;
+					if($refamount1)
+					{
+						$refamount1=$refamount1;
+					}
+					else
+					{
+					 $refamount1=0.00;
+					}
+					
+					$selshiftname="select shift_value from parameter.shifttime where shift_id=1";
+					$selshiftresult=pg_query($conn,$selshiftname);
+					$rowshiftresult=pg_fetch_object($selshiftresult);
+					$shiftname=$rowshiftresult->shift_value;
+					
+					$balamount1=$amount1-$refamount1;
+					if($balamount1)
+					{
+						$balamount1=$balamount1;
+					}
+					else
+					{
+					 $balamount1=0.00;
+					}
+					
+					$flag=2;
+					$pdf->SetAligns(array('L','L','R','R','R'));
+			        $pdf->SetX(30);
+					$pdf->SetWidths(array(40,30,30,25,25));
+					$pdf->Row(array($counter_id,$shiftname,$amount1,$refamount1,$balamount1),0);
+					
+					$total_shift1=$total_shift1+$amount1;
+					$total_refund_amount1=$total_refund_amount1+$refamount1;
+					$total_balamount1=$total_balamount1+$balamount1; 
+					 
+				}
+				
+				$flag=3;
+				$pdf->SetX(30);
+				$pdf->SetAligns(array('L'));
+				$pdf->SetWidths(array("150"));
+				$pdf->Row(array(""),0);  
+				
+				$col_date1="SELECT * from parameter.counter_m where status='C'";
+			    $result=pg_query($conn,$col_date1);
+				
+					while($row=pg_fetch_object($result))
+					{
+						$counter_name=$row->counter_name;
+						$counter_index=$row->counter_index;
+						$counter_id=$row->counter_id;
+						
+						$selqry="select sum(total) as tot from counter.sales_m where bill_date='$startdate' and  counter_index= $counter_index";
+						$selqry1=$selqry." and shift='2'";
+						$selresult1=pg_query($conn,$selqry1);
+						$rowresult1=pg_fetch_object($selresult1);
+						$amount1=$rowresult1->tot;
+						if($amount1)
+						{
+							$amount1=$amount1;
+						}
+						else
+						{
+					 		$amount1=0.00;
+						}
+						
+						$selRfndqry="select sum(refund_amount) as rfnd_tot from counter.refund_m where refund_date='$startdate' and  counter_index= $counter_index";
+						$selRfndqry1=$selRfndqry." and shift='2'";
+						$selrefndres1=pg_query($conn,$selRfndqry1);
+						$rowrfndres1=pg_fetch_object($selrefndres1);
+						$refamount1=$rowrfndres1->rfnd_tot;
+						if($refamount1)
+						{
+							$refamount1=$refamount1;
+						}
+						else
+						{
+						 $refamount1=0.00;
+						}
+						
+					
+						$selshiftname="select shift_value from parameter.shifttime where shift_id=2";
+						$selshiftresult=pg_query($conn,$selshiftname);
+						$rowshiftresult=pg_fetch_object($selshiftresult);
+						$shiftname=$rowshiftresult->shift_value;
+						
+						
+						$balamount1=$amount1-$refamount1;
+						if($balamount1)
+						{
+							$balamount1=$balamount1;
+						}
+						else
+						{
+						 $balamount1=0.00;
+						}
+						
+						
+						$flag=2;
+						$pdf->SetAligns(array('L','L','R','R','R'));
+						$pdf->SetX(30);
+						$pdf->SetWidths(array(40,30,30,25,25));
+						$pdf->Row(array($counter_id,$shiftname,$amount1,$refamount1,$balamount1),0);
+						
+						$total_shift2=$total_shift2+$amount1;
+						$total_refund_amount2=$total_refund_amount2+$refamount1;
+						$total_balamount2=$total_balamount2+$balamount1;
+						
+					}
+					$flag=3;
+				   $pdf->SetX(30);
+				   $pdf->SetAligns(array('L'));
+				   $pdf->SetWidths(array("150"));
+				   $pdf->Row(array(""),0);  
+				
+				
+				$col_date1="SELECT * from parameter.counter_m where status='C'";
+			   	$result=pg_query($conn,$col_date1);
+				
+				while($row=pg_fetch_object($result))
+				{
+				    $counter_name=$row->counter_name;
+				    $counter_index=$row->counter_index;
+					$counter_id=$row->counter_id;
+					
+					$selqry="select sum(total) as tot from counter.sales_m where bill_date='$startdate' and  counter_index= $counter_index";
+					$selqry1=$selqry." and shift='3'";
+				    $selresult1=pg_query($conn,$selqry1);
+					$rowresult1=pg_fetch_object($selresult1);
+					$amount1=$rowresult1->tot;
+					if($amount1)
+					{
+						$amount1=$amount1;
+					}
+					else
+					{
+					 $amount1=0.00;
+					}
+					
+					$selRfndqry="select sum(refund_amount) as rfnd_tot from counter.refund_m where refund_date='$startdate' and  counter_index= $counter_index";
+					$selRfndqry1=$selRfndqry." and shift='3'";
+					$selrefndres1=pg_query($conn,$selRfndqry1);
+					$rowrfndres1=pg_fetch_object($selrefndres1);
+					$refamount1=$rowrfndres1->rfnd_tot;
+					if($refamount1)
+					{
+						$refamount1=$refamount1;
+					}
+					else
+					{
+					 $refamount1=0.00;
+					}
+					
+					$selshiftname="select shift_value from parameter.shifttime where shift_id=3";
+					$selshiftresult=pg_query($conn,$selshiftname);
+					$rowshiftresult=pg_fetch_object($selshiftresult);
+					$shiftname=$rowshiftresult->shift_value;
+					
+					$balamount1=$amount1-$refamount1;
+					if($balamount1)
+					{
+						$balamount1=$balamount1;
+					}
+					else
+					{
+					 $balamount1=0.00;
+					}
+					
+					$flag=2;
+					$pdf->SetAligns(array('L','L','R','R','R'));
+			        $pdf->SetX(30);
+					$pdf->SetWidths(array(40,30,30,25,25));
+					$pdf->Row(array($counter_id,$shiftname,$amount1,$refamount1,$balamount1),0);
+					
+					$total_shift3=$total_shift3+$amount1;
+					$total_refund_amount3=$total_refund_amount3+$refamount1;
+					$total_balamount3=$total_balamount3+$balamount1;
+				}
+				
+				   $flag=3;
+				   $pdf->SetX(30);
+				   $pdf->SetAligns(array('L'));
+				   $pdf->SetWidths(array("150"));
+				   $pdf->Row(array(""),0);  
+				   
+				$col_date1="SELECT * from parameter.counter_m where status='C'";
+			    $result=pg_query($conn,$col_date1);
+
+				while($row=pg_fetch_object($result))
+				{
+				    $counter_name=$row->counter_name;
+				    $counter_index=$row->counter_index;
+					$counter_id=$row->counter_id;
+					
+					$selqry="select sum(total) as tot from counter.sales_m where bill_date='$startdate' and  counter_index= $counter_index";
+					$selqry1=$selqry." and shift='4'";
+				    $selresult1=pg_query($conn,$selqry1);
+					$rowresult1=pg_fetch_object($selresult1);
+					$amount1=$rowresult1->tot;
+					if($amount1)
+					{
+						$amount1=$amount1;
+					}
+					else
+					{
+					 $amount1=0.00;
+					}
+					
+					$selRfndqry="select sum(refund_amount) as rfnd_tot from counter.refund_m where refund_date='$startdate' and  counter_index= $counter_index";
+					$selRfndqry1=$selRfndqry." and shift='4'";
+					$selrefndres1=pg_query($conn,$selRfndqry1);
+					$rowrfndres1=pg_fetch_object($selrefndres1);
+					$refamount1=$rowrfndres1->rfnd_tot;
+					if($refamount1)
+					{
+						$refamount1=$refamount1;
+					}
+					else
+					{
+					 $refamount1=0.00;
+					}
+					
+					$selshiftname="select shift_value from parameter.shifttime where shift_id=4";
+					$selshiftresult=pg_query($conn,$selshiftname);
+					$rowshiftresult=pg_fetch_object($selshiftresult);
+					$shiftname=$rowshiftresult->shift_value;
+					
+					$balamount1=$amount1-$refamount1;
+					if($balamount1)
+					{
+						$balamount1=$balamount1;
+					}
+					else
+					{
+					 $balamount1=0.00;
+					}
+					
+					$flag=2;
+					$pdf->SetAligns(array('L','L','R','R','R'));
+			        $pdf->SetX(30);
+					$pdf->SetWidths(array(40,30,30,25,25));
+					$pdf->Row(array($counter_id,$shiftname,$amount1,$refamount1,$balamount1),0);
+					
+					$total_shift4=$total_shift4+$amount1;
+					$total_refund_amount4=$total_refund_amount4+$refamount1;
+					$total_balamount4=$total_balamount4+$balamount1;
+
+				}
+				   $flag=3;
+				   $pdf->SetX(30);
+				   $pdf->SetAligns(array('L'));
+				   $pdf->SetWidths(array("150"));
+				   $pdf->Row(array(""),0);  
+				   
+				   
+		   $sel_ex_cah="SELECT sum(amount) as ex_cash_amt  FROM accounts.daily_receipt_d where rdate='$startdate'";
+		   $sel_ex_cash_res=pg_query($conn,$sel_ex_cah);
+		   $row_ex_cashres=pg_fetch_object($sel_ex_cash_res);
+		   $ex_cash= $row_ex_cashres->ex_cash_amt;
+		   if($ex_cash)
+			{
+				$ex_cash=$ex_cash;
+			}
+			else
+			{
+			 $ex_cash=0.00;
+			}
+
+			$flag=1;
+		    $pdf->SetX(30);
+		    $pdf->SetAligns(array('L','R'));
+		  	$pdf->SetWidths(array(125,25));
+		    $pdf->Row(array("EXCESS CASH FROM COUNTER",$ex_cash),0);
+			
+		   $flag=3;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L'));
+		   $pdf->SetWidths(array("150"));
+		   $pdf->Row(array(""),0);  
+		   
+		   $flag=1;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L','R'));
+		   $pdf->SetWidths(array(125,25));
+		   $pdf->Row(array("DIFFERENCE IN COMPUTER AMT AND CASH IN HAND",""),0);
+		   
+		   $flag=3;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L'));
+		   $pdf->SetWidths(array("150"));
+		   $pdf->Row(array(""),0);  
+		   
+		   $flag=1;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L','R'));
+		   $pdf->SetWidths(array(125,25));
+		   $pdf->Row(array("TOTAL",($open_bal+$total_balamount1+$total_balamount2+$total_balamount3+$total_balamount4+$ex_cash)),0);
+		   
+		   $flag=3;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L'));
+		   $pdf->SetWidths(array("150"));
+		   $pdf->Row(array(""),0);  
+		   
+		   $flag=3;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L'));
+		   $pdf->SetWidths(array("150"));
+		   $pdf->Row(array("EXPENCE DETAILS"),0);  
+		   
+		   $main_qey="SELECT amount,person FROM accounts.daily_expense_d where etype='Main' and edate='$startdate'";
+           $result=pg_query($conn,$main_qey);
+				while($row=pg_fetch_object($result))
+				{
+					   $person=$row->person;
+					   $amount_m=$row->amount;
+					   $main_amount=$main_amount+$amount_m;
+				  
+				   	   $flag=1;
+				   
+					   $pdf->SetX(30);
+					   $pdf->SetAligns(array('L','R'));
+					   $pdf->SetWidths(array(125,25));
+					   $pdf->Row(array($person."(Main)",$amount_m),0);
+					
+				}
+				if($main_amount>0)
+				{
+					   $flag=3;
+					   $pdf->SetX(30);
+					   $pdf->SetAligns(array('L'));
+					   $pdf->SetWidths(array("150"));
+					   $pdf->Row(array("CASH REMMITTED TO BANK"),0);  
+				}
+				
+			$flag=3;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L'));
+		   $pdf->SetWidths(array("150"));
+		   $pdf->Row(array(""),0);  
+				
+				
+		   $petty_qey="SELECT amount,person FROM accounts.daily_expense_d where etype='Petty' and edate='$startdate'";
+           $result=pg_query($conn,$petty_qey);
+				while($row=pg_fetch_object($result))
+				{
+					  $person=$row->person;
+					  $amount_p=$row->amount;
+					  $petty_amount=$petty_amount+$amount_p;
+				  
+				 	  
+				     $flag=1;
+				     $pdf->SetX(30);
+					 $pdf->SetAligns(array('L','R'));
+					 $pdf->SetWidths(array(125,25));
+					 $pdf->Row(array($person."(Petty)",$amount_p),0);
+				}
+				if($petty_amount>0)
+				{
+					   $flag=3;
+				       $pdf->SetX(30);
+					   $pdf->SetAligns(array('L'));
+					   $pdf->SetWidths(array("150"));
+					   $pdf->Row(array("FOR PETTY EXPENCES"),0);  
+			    }
+				
+		   $flag=3;
+		   $pdf->SetX(30);
+		   $pdf->SetAligns(array('L'));
+		   $pdf->SetWidths(array("150"));
+		   $pdf->Row(array(""),0);  
+			
+			
+		   $refund_qey="SELECT amount,person FROM accounts.daily_expense_d where etype='Refund' and edate='$startdate'";
+           $result=pg_query($conn,$refund_qey);
+				while($row=pg_fetch_object($result))
+				{
+					  $person=$row->person;
+					  $amount_r=$row->amount;
+					  $refund_amount=$refund_amount+$amount_r;
+					  
+				     $flag=1;
+				     $pdf->SetX(30);
+					 $pdf->SetAligns(array('L','R'));
+					 $pdf->SetWidths(array(125,25));
+					 $pdf->Row(array($person."(Refund)",$amount_r),0);
+				}
+				if($refund_amount>0)
+				{
+				       $flag=3;
+				       $pdf->SetX(30);
+					   $pdf->SetAligns(array('L'));
+					   $pdf->SetWidths(array("150"));
+					   $pdf->Row(array("FOR REFUND COUNTER"),0);  
+			    }
+				
+		    $flag=3;
+			$pdf->SetX(30);
+			$pdf->SetAligns(array('L'));
+			$pdf->SetWidths(array("150"));
+			$pdf->Row(array(""),0);  
+			
+			
+			           $flag=3;
+			           $pdf->SetX(30);
+					   $pdf->SetAligns(array('L'));
+					   $pdf->SetWidths(array("150"));
+					   $pdf->Row(array(""),0);  
+					   
+					   $flag=3;
+			           $pdf->SetX(30);
+					   $pdf->SetAligns(array('L'));
+					   $pdf->SetWidths(array("150"));
+					   $pdf->Row(array(""),0);  
+			
+			            $flag=1;
+						$pdf->SetX(30);
+					    $pdf->SetAligns(array('L','R'));
+					    $pdf->SetWidths(array(125,25));
+					    $pdf->Row(array("TOTAL",($main_amount+$petty_amount+$refund_amount)),0);
+		   
+			           $close_bal=($open_bal+$total_balamount1+$total_balamount2+$total_balamount3+$total_balamount4+$ex_cash)-($main_amount+$petty_amount+$refund_amount);
+					   $flag=1;
+			           $pdf->SetX(30);
+					   $pdf->SetAligns(array('L','R'));
+					   $pdf->SetWidths(array(125,25));
+					   $pdf->Row(array("Closing Balance",$close_bal),0);
+					   
+					   $flag=3;
+					   $pdf->SetX(30);
+					   $pdf->SetAligns(array('L'));
+					   $pdf->SetWidths(array("150"));
+					   $pdf->Row(array(""),0);  
+					   
+					  
+			        $open_bal=$close_bal;
+			
+			 		  $date = new DateTime($startdate);
+					  $date->modify('+1 day');
+					  $startdate=$date->format('Y-m-d');	
+		   }
+
+
+$pdf->output();
+?>

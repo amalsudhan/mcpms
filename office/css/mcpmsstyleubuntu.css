@@ -1,0 +1,446 @@
+.mandatory
+{
+	color:red;
+}
+.search_result_tbl th
+{
+   text-align: center;
+  background-color:#66CCFF
+}
+.search_result_tbl {
+  width: 100%;
+  font-size:10px;
+}
+.search_result_tblnew {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-size:10px;
+}
+.search_result_tbl1 {
+  width: 90%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-size:10px;
+  
+}
+.search_result_tbl tr:nth-child(even) {
+  background-color: #DDD;
+}
+.txtbox {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 140px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+.txtboxavrg {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 80px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+.txtboxavrg12 {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 80px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+.txtboxmedium {
+	border:1px solid #d1c7ac;
+	width: 140px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+	background-color:#f2e6d9;
+}
+.txtboxreadonly {
+	border:1px solid #d1c7ac;
+	width: 120px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+	background-color:#f2e6d9;
+}
+.textboxsmall1
+{
+	width:90px;
+}
+.textboxsmallpage
+{
+	width:70px;
+}
+.combo_smallm
+{
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 400px;
+	color:#333333;
+	font-size:12px;
+	
+	font-family:tahoma, arial, sans-serif;
+}
+.combo_small
+{
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 120px;
+	color:#333333;
+	font-size:12px;
+	
+	font-family:tahoma, arial, sans-serif;
+}
+.combo_small_sm
+{
+	/*background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 120px;
+	color:#333333;
+	font-size:12px;
+	
+	font-family:tahoma, arial, sans-serif;*/
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 105px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+.combo_order
+{
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 180px;
+	color:#333333;
+	font-size:14px;
+	
+	font-family:tahoma, arial, sans-serif;
+}
+.fontlabel 
+{
+	color:#000000; 
+	font-weight: bold; 
+	text-decoration:none; 
+	font-size:12px;
+	font-family:Verdana, Arial, Helvetica, sans-serif; 
+}
+.headlabel 
+{
+	color:#0066FF; 
+	font-weight: bold; 
+	text-decoration:none; 
+	font-size:15px;
+	font-family:Arial, Helvetica, sans-serif; 
+}
+.smallabel 
+{
+	color:#000000; 
+	font-weight: bold; 
+	text-decoration:none; 
+	font-size:12px;
+	font-family:Arial, Helvetica, sans-serif; 
+}
+.smallabel11 
+{
+	color:#0033FF; 
+	font-weight: lighter; 
+	text-decoration:none; 
+	font-size:10px;
+	font-family:Arial, Helvetica, sans-serif; 
+}
+.smallabel12 
+{
+	color:#000000; 
+	font-weight: normal; 
+	text-decoration:none; 
+	font-size:12px;
+	font-family:Arial, Helvetica, sans-serif; 
+}
+.button1m
+{
+	background-color:#dfbf9f;
+	border-style:ridge;
+	border-width:thin;
+	color:#000000;
+	font-weight:bold;
+	background-position:left;
+	background-repeat:no-repeat;
+	height:22px;
+	border-width:1px;
+	border-style:outset;
+}
+.button1mm
+{
+	background-color:#dfbf9f;
+	border-style:ridge;
+	border-width:thin;
+	color:#000000;
+	font-weight:lighter;
+	background-position:left;
+	background-repeat:no-repeat;
+	height:22px;
+	width:45px;
+	border-width:1px;
+	border-style:outset;
+}
+.tableclass1m 
+{
+  border-collapse: collapse;
+  border: 1px solid #CCCCCC;
+  background-color:#EBEBEB;
+  font: normal 12px Arial, Helvetica, sans-serif;
+}
+.tdth1
+{
+	border-color:#333333;
+	color:#000000;
+	font-family:Geneva, Arial, Helvetica, sans-serif;
+	font-size:13px;
+	
+}
+.tablenew
+{
+    table-layout: fixed;
+    width: 1250px;
+}
+.tdtr1
+{
+	border-color:#235395;
+	color:#000000;
+	font-family:Geneva, Arial, Helvetica, sans-serif;
+	font-size:12px;
+}
+.tdtr1s
+{
+	
+	color:#000000;
+	font-family:Geneva, Arial, Helvetica, sans-serif;
+	font-size:13px;
+	font-weight:100;
+	border-color:#CC9999;
+	border-width:thin;
+}
+.tdtr1tab
+{
+	
+	color:#000000;
+	font-family:Geneva, Arial, Helvetica, sans-serif;
+	font-size:12px;
+	font-weight:bold;
+	border-color:#CC9999;
+	border-width:thin;
+	
+}
+.body
+{
+	font-size:12px;
+
+}
+.txtboxlarge1 {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 200px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+.txtboxlarge12 {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 200px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+.tb_main1m 
+{
+width:95%;
+  border-collapse: collapse;
+  border: 2px solid #dfbf9f;
+  background-color:#e0e0d1;
+  font: normal 12px Arial, Helvetica, sans-serif;
+}
+.txtareabx {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 140px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+.font2m 
+{
+	
+    color: #656442;
+	
+}
+.txtboxlargem1 {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 350px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+.verysmall {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 40px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+
+.verysmalltxt {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 57px;
+	color:#333333;
+	font-size:12px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+.normalsmall {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 60px;
+	color:#333333;
+	font-size:10px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+.combo_vsmall
+{
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 90px;
+	color:#333333;
+	font-size:12px;
+	
+	font-family:tahoma, arial, sans-serif;
+}
+.bigsmall {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 80px;
+	color:#333333;
+	font-size:10px;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:Arial, Helvetica, sans-serif;
+}
+
+.billtable{
+
+   width:210mm;
+   height:110mm;
+   table-layout: fixed;
+   
+}
+.billtable_c{
+
+   width:774.803149606px;
+   height:381.732283465px;
+   table-layout: fixed;   
+}
+
+
+.billtd{
+
+     font-size:10px;
+	 font-family:Arial;
+}
+
+.billfont{
+    
+    font: normal 13px Arial, Helvetica, sans-serif;
+	   /*font: normal 11px  Times New Roman, Times, serif;*/
+}
+
+.billfontsave{
+    
+    font: normal 9px Arial, Helvetica, sans-serif;
+	   /*font: normal 11px  Times New Roman, Times, serif;*/
+}
+
+.billfontbatch{
+
+    font: normal 9px Arial, Helvetica, sans-serif;
+}
+
+.billfontop{
+
+    font: normal 0px Arial, Helvetica, sans-serif;
+}
+.billfontoptot{
+
+    font-size:11px; font-weight:bold;
+}
+.billfontblank{
+
+    font: normal 20px Arial, Helvetica, sans-serif;
+}
+
+footer{
+ position:absolute;
+ bottom:0;
+ width:100%;
+ height:0px;
+ font-size:4px;
+}
+

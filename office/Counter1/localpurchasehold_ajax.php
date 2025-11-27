@@ -1,0 +1,111 @@
+<?php
+    include("../Functions/commonfns.php");
+	if(!isset($_SESSION))  session_start();
+
+	$conn = dbconnect();
+	$fn =	$_GET['funct'];
+	$GloId = $_GET['dat'];
+	$RetStr="$GloId|";
+	$UsrOffiId=$_SESSION['office_type'];
+	if($UsrOffiId==3)
+	{
+		$counter_indx=$_SESSION['counter_id'];
+		
+	}
+	//$counter_indx=8;
+	if($counter_indx)
+	$counter_indx=$counter_indx;
+	else
+	$counter_indx=8;
+	$curnt_date=date('d/m/Y');
+	switch($GloId)
+	{
+		case 'Edit_local_purchase_sale':
+		 {   
+			if($fn)
+			{ 
+				
+				$SQR=pg_query($conn,"select * from counter.sales_m where bill_index='$fn'");
+				if($SQR)
+				{
+					if($rows=pg_fetch_object($SQR))
+					{
+						$bill_index=$rows->bill_index;
+						$billno=$rows->billno;
+						$bill_date1=$rows->bill_date;
+						$amount=$rows->total;
+						$bill_date=getdisplaydate($bill_date1);
+						$patient=$rows->patient;
+						$doctor=$rows->doctor;
+						
+						$ip_num=$rows->ip_num;
+						$type=$rows->scheme_type;
+						$scheme=$rows->scheme_index;
+						$card_num=$rows->card_num;
+						$paystatus=$rows->paystatus;
+						$deduction=$rows->deduction;
+						if($deduction > 0)
+						{
+						$actual_amount1=($amount*100)/(100-$deduction);
+						$actual_amount=number_format($actual_amount1,2);
+						}
+						else
+						{
+						$actual_amount=number_format($amount,2);
+						}
+						
+						$remarks=$rows->remarks;
+						$reasonforothers=$rows->reasonforothers;
+						$holdstatus=$rows->hold_status;
+						
+						$loopm=$bill_index."|~%|~".$billno."|~%|~".$bill_date."|~%|~".$patient."|~%|~".$doctor."|~%|~".$amount."|~%|~".$ip_num."|~%|~".$type."|~%|~".$scheme."|~%|~".$card_num."|~%|~".$paystatus."|~%|~".$deduction."|~%|~".$remarks."|~%|~".$reasonforothers."|~%|~".$actual_amount;
+						
+						$SQR_sub=pg_query($conn,"select * from counter.sales_d where bill_index='$fn' order by bill_dep_index");
+						if($SQR_sub)
+						{
+							while($row_s=pg_fetch_object($SQR_sub))
+							{
+								$corder_dep_index=$row_s->corder_dep_index;
+								$product_index=$row_s->product_index;
+								$description=getAfield($conn,"description","parameter.product_m","where product_index='$product_index'");
+								$ptype=getAfield($conn,"ptype","parameter.product_m","where product_index='$product_index'");
+								$comp_id=getAfield($conn,"comp_id","parameter.product_m","where product_index='$product_index'");
+								//$case_qty=getAfield($conn,"case_qty","parameter.product_m","where product_index='$product_index'");
+								$quantity=$row_s->quantity;
+								$batch=$row_s->batch_id ;
+								$rate=$row_s->mrp;
+								$stock_m_index=getAfield($conn,"stock_godown_m_index","godown.stock_godown_m","where product_index='$product_index' and batch_id='$batch'");
+								$mrp1=getAfield($conn,"mrp","godown.stock_godown_m","where stock_godown_m_index='$stock_m_index'");
+								$packet=getAfield($conn,"packet","godown.stock_godown_m","where stock_godown_m_index='$stock_m_index'");
+								$mrp=round(($mrp1/$packet),2);
+								$stock1=getAfield($conn,"counter_quantity-sales_quantity","godown.stock_godown_d","where stock_godown_m_index='$stock_m_index' and counter_index='$counter_indx'");
+								$stock=$stock1+$quantity;
+								//$cntr_stck=get_Counter_stock_count($conn,'10784','KR0726','1.80');
+								$expiry_date=getAfield($conn,"expiry_date","godown.stock_godown_m","where stock_godown_m_index='$stock_m_index'");
+								$expiry_date=getdisplayexpiry($expiry_date);
+								$amount=$row_s->amount;
+								//$rack=0;
+								$rack_id=getAfield($conn,"rack_id","godown.stock_godown_d","where stock_godown_m_index='$stock_m_index'");
+								$rack_name=getAfield($conn,"rack_name","parameter.rack_details","where rack_id='$rack_id'");
+								//if($cntr_stck<0)
+								//$cntr_stck=0;
+								$loopd.=$description."|~%|~".$product_index."|~%|~".$ptype."|~%|~".$comp_id."|~%|~".$batch."|~%|~".$rack_name."|~%|~".$expiry_date."|~%|~".$mrp."|~%|~".$rate."|~%|~".$stock."|~%|~".$quantity."|~%|~".$amount."|~%|~".$stock_m_index."|*%|*";
+								//$loopd.=$description."|~%|~".$ptype."|*%|*";
+							}
+						}
+						
+					}
+					
+				}
+				
+			}
+			print("$GloId|@|$loopm|@|$loopd|@|$holdstatus|@|$curnt_date");
+			break;
+	 	}
+		
+		
+		default : break ;
+	}		
+	
+	
+?>

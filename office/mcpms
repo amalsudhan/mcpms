@@ -1,0 +1,35 @@
+/********************Counter Reorder****************/
+
+SELECT corder_index, corder_id, corder_date, counter_index, counter_id, 
+       user_id, status, userid, created, app_status, approve_user, approve_date, 
+       autopostatus, delete_flag, delete_index_godown
+  FROM counter.counter_order_m where counter_index=13 and autopostatus=1 and corder_index in(select corder_index from counter.counter_order_d where 
+  product_index=14002);
+
+ select * from counter.counter_order_d where corder_index=225903 and product_index=14002
+
+select comp_index,company_name,comp_id from parameter.company_m where comp_id='MERCK'
+
+select product_index,description from parameter.product_m where
+product_index is not null and  
+product_index not in(select product_index from counter.counter_order_d where autopostatus=1 and 
+corder_index in (select corder_index from counter.counter_order_m where counter_index=13))  
+and comp_index=603 order by description
+
+select sum(counter_quantity-sales_quantity) from godown.stock_godown_d where counter_index='13' and stock_godown_m_index in 
+(select stock_godown_m_index from godown.stock_godown_m where product_index=14002)
+
+select reorder_level from parameter.reorder_level where counter_index='13' and product_id in 
+(select product_id from parameter.product_m where product_index=14002)
+						 
+select corder_index from counter.counter_order_m where  counter_index=13 and autopostatus='1' and app_status=3 and corder_id in
+(select corder_id from counter.counter_order_d where product_index='14002' )order by corder_date desc limit 1
+
+select creceipt_index from counter.counter_receipt_d where product_index='14002' and creceipt_index in
+(select creceipt_index from counter.counter_receipt_m  where counter_index=13 and corder_index in 
+( select issue_index from godown.counter_issue_m where counter_index=13 and app_status=3 and status='C' and corder_index=225903 
+and issue_index in(select issue_index from godown.counter_issue_d where product_index='14002')
+)and  receiptid is not null )
+
+select count(*) as delete_count from counter.counter_order_d where corder_index=225903 and product_index='14002' and delete_flag=1 
+and autopostatus=0

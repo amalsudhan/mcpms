@@ -1,0 +1,65 @@
+<?php
+if(!isset($_SESSION)) session_start();
+include("../Functions/commonfns.php");
+include("../System/headermaster.php");
+
+$conn=dbconnect();
+$serch_val=$_REQUEST['serch_val'];
+$qry_exahst=$_SESSION['qry_exhastn_rprt'];
+$title_exhast=$_SESSION['title_exhast'];
+
+header("Content-Type: application/vnd.ms-excel");
+header("Expires: 0");
+header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
+header("Content-Disposition: attachment; filename=".'exhausted_stock'.".xls");
+
+?>
+<table border=1>
+
+		<tr><td colspan="5"><h3><?php echo $title_exhast ?></h2></td></tr>
+		<tr >
+				<th>Sl No.</th>
+				<th>Product Name</th>
+				<th>Type</th>
+				<th>Company Id</th>
+				<th>Qty</th>
+				
+		</tr>
+		<?php
+		$pdf_qry=pg_query($conn,$qry_exahst);
+		$numrows=pg_num_rows($pdf_qry);
+		if($numrows>0)
+		{
+		$sl=1;
+		while($Rows=pg_fetch_object($pdf_qry))
+		{
+			$product_index=$Rows->product_index;
+			$total=$Rows->total;
+			
+			$description=getAfield($conn,"description","parameter.product_m","where product_index='$product_index'");
+			$ptype=getAfield($conn,"ptype","parameter.product_m","where product_index='$product_index'");
+			$mfgr=getAfield($conn,"comp_id","parameter.product_m","where product_index='$product_index'");
+			$countr_stck=get_Counter_stock_n($conn,$product_index);
+			if($countr_stck<0)
+			$countr_stck=0;
+			if($countr_stck==0 && $total<=0)
+			{
+		?>
+		<tr>
+			<td><?php echo $sl ?></td>
+			<td><?php echo $description ?></td>
+			<td><?php echo $ptype ?></td>
+			<td><?php echo $mfgr ?></td>
+			<td><?php echo $countr_stck ?></td>
+		</tr>
+		<?php
+			$sl++;
+			}
+		}
+		?>
+		
+		<?php
+		
+		}
+		?>
+	</table>

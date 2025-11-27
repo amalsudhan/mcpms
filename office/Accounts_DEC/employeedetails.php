@@ -1,0 +1,746 @@
+<?php
+	if(!isset($_SESSION))  session_start();
+	
+	include("../Functions/commonfns.php");
+	include("../js/snccjsfns.js");
+	include("mcpmsajaxaccounts.js");
+	include("../System/headermaster.php");
+
+	$conn=dbconnect();
+	$curnt_date=date('d/m/Y');
+	$CurUsId=getCurUserId();
+	$roleid=$_SESSION['user_role'];
+	if($_REQUEST['pstr'])
+	{
+       $encripted_menuidies=$_REQUEST['pstr'];
+	   $_SESSION['menuid']=$encripted_menuidies;
+	}
+	else $encripted_menuidies=$_SESSION['menuid'];
+	
+	$flagfunc=check_permission($encripted_menuidies,$conn,$CurUsId,$roleid);
+	$savefunc=check_permission_action($encripted_menuidies,$conn,$CurUsId,$roleid,2);//save
+	$updatefunc=check_permission_action($encripted_menuidies,$conn,$CurUsId,$roleid,3);//update 
+	$approvfunc=check_permission_action($encripted_menuidies,$conn,$CurUsId,$roleid,5);//approve
+	
+//To get next employee id 
+	function getnextempid($conn)
+	{
+		$rslt=pg_query($conn,"select max(emp_index) as empindx from parameter.employee_m");
+		$myRow=pg_fetch_object($rslt);
+		$emp_indx=$myRow->empindx;
+		if($emp_indx)
+		{
+			$emp_id=getAfield($conn,"emp_id","parameter.employee_m","where emp_index=$emp_indx");
+			$id=explode("EMP", $emp_id);
+			
+			$nxtid=$id[1]+1;
+			$nxt_emp_id='EMP'.$nxtid;
+		}
+		else
+		{
+			$nxtid=1;
+			$nxt_emp_id='EMP'.$nxtid;
+		}
+		return($nxt_emp_id);
+	}
+
+	$employee_id=getnextempid($conn);
+	
+	$empid=isset($_POST['empid']) && trim($_POST['empid'] )? $_POST['empid'] :'';
+	$emp_name=isset($_POST['empname']) && trim($_POST['empname'] )? test_input($_POST['empname']) :'';
+	$address=isset($_POST['address']) && trim($_POST['address'] )? test_input($_POST['address']) :'';
+	$designation=isset($_POST['designation']) && trim($_POST['designation'] )? test_input($_POST['designation']) :'';
+	$basicpay=isset($_POST['basicpay']) && trim($_POST['basicpay'] )? test_input($_POST['basicpay']) :'0';
+	$dob=isset($_POST['dob']) && trim($_POST['dob'] )? test_input($_POST['dob']) :'';
+	$joindt=isset($_POST['joindt']) && trim($_POST['joindt'] )? test_input($_POST['joindt']) :'';
+	$phoneno=isset($_POST['phoneno']) && trim($_POST['phoneno'] )? test_input($_POST['phoneno']) :'';
+	$empname=strtoupper($emp_name);
+	$remarks=isset($_POST['remarks']) && trim($_POST['remarks'] )? test_input($_POST['remarks']) :'';
+	if($joindt)$db_joindt=getdbdate($joindt);else $db_joindt='NULL';
+	if($dob)$db_dob=getdbdate($dob);else $db_dob='NULL';
+	
+//Button Save	
+	if(isset($_POST['butn_save']) || isset($_POST['butn_appruv']))
+	{
+		if($_POST['butn_save']=="Save")
+		{
+		    $begtrans="BEGIN";
+			$error=0;
+			$exctrans=pg_query($conn,$begtrans);
+		
+			$chkrowexist=getAfield($conn,"emp_name","parameter.employee_m","where  emp_name='$empname' and emp_id='$employee_id'");
+			if($chkrowexist)
+			{
+				print("<script>alert('The Employee is Already Existed');</script>");
+			}
+			else
+			{
+			    $desig=getAfield($conn,"designation","security.designation","where  desigid='$designation'");
+				//$a="parameter.employee_m","emp_id,emp_name,address,djoin,basic,phone,dob,designation,memo,approveflg,userid","'$employee_id','$empname','$address','$db_joindt','$basicpay','$phoneno','$db_dob','$desig','$remarks',1,$CurUsId";
+				//$insert=
+				$mesginset=InsertQry($conn,"parameter.employee_m", 
+				           "emp_id,emp_name,address,djoin,basic,phone,dob,designation,memo,approveflg,userid", "'$employee_id','$empname','$address','$db_joindt','$basicpay','$phoneno','$db_dob','$desig','$remarks',1,$CurUsId");
+				if($mesginset==false)
+				{
+				     pg_query($conn,"ROLLBACK");
+				     $error=1;
+				}
+				    $num=isset($_POST['q_num']) && trim($_POST['q_num'] )? test_input($_POST['q_num']) :'';
+
+					$numrow=array();
+					$numrow=explode('~',$num);
+					$numrow[0]=1;
+					
+					for($d=0; $d<count($numrow); $d++)
+					{
+						$rowid=$numrow[$d];
+		            	$qualif=isset($_POST['qualif'.$rowid]) && $_POST['qualif'.$rowid] ?test_input($_POST['qualif'.$rowid]) :'0';                       
+					     $univers=isset($_POST['univer'.$rowid]) && trim($_POST['univer'.$rowid] )? test_input($_POST['univer'.$rowid]) :'0';
+	                    $completedt=isset($_POST['com_date'.$rowid]) && trim($_POST['com_date'.$rowid] )? test_input($_POST['com_date'.$rowid]) :$curnt_date;
+	                    $mark=isset($_POST['mark'.$rowid]) && trim($_POST['mark'.$rowid] )? test_input($_POST['mark'.$rowid]) :'0';
+	                    $name_ins=isset($_POST['insti_name'.$rowid]) && trim($_POST['insti_name'.$rowid] )? test_input($_POST['insti_name'.$rowid]) :'0';
+						$qualifi=getAfield($conn,"qualif_name","security.qualification","where  qualif_id='$qualif'");
+				        $univer=getAfield($conn,"university_name","security.university","where university_id='$univers'");                        
+						if($completedt)$completedt=getdbdate($completedt);else $completedt='NULL';
+				    $mesginset1=InsertQry($conn,"parameter.emp_qualification","emp_id,qualification,institution,university,complete_dt,mark_per","'$employee_id','$qualifi','$name_ins','$univer','$completedt','$mark'");
+				
+				     if($mesginset1==false)
+				     {
+				        pg_query($conn,"ROLLBACK");
+				        $error=1;
+				      
+					 } 
+			    }
+			}
+				if($error==0)
+				{   
+				    pg_query($conn,"COMMIT");
+					print("<script>alert('The Employee Details Added Sucessfully'); window.parent.location.href='employeedetails.php';</script>");
+				}
+				else
+				{
+					print("<script>alert('The Employee Adding Failed');</script>");
+				}
+			}
+		}
+//Button Update		
+		/*else
+		{*/
+		if($_POST['butn_save']=="Update" || isset($_POST['butn_appruv']))
+		{
+			$employ_index=isset($_POST['employee_index']) && trim($_POST['employee_index'] )?test_input( $_POST['employee_index']) :'';
+			$apprl_flg=getAfield($conn,"approveflg","parameter.employee_m","where emp_index='$employ_index'" );
+			
+			if($_POST['butn_save']=="Update")
+			{
+		           $begtrans="BEGIN";
+			       $error=0;
+			       $exctrans=pg_query($conn,$begtrans);
+			 
+				if($employ_index && $apprl_flg==1 || $apprl_flg==2)
+				{
+			        $desig=getAfield($conn,"designation","security.designation","where  desigid='$designation'");
+					$mes=UpdateQry($conn,"parameter.employee_m",
+					"emp_id='$empid',emp_name='$empname',address='$address',
+					djoin='$db_joindt',basic='$basicpay',phone='$phoneno',dob='$db_dob',
+					designation='$desig',memo='$remarks',approveflg=2","where emp_index=$employ_index");
+					
+				   if($mes==false)
+				   { 
+				        pg_query($conn,"ROLLBACK");
+				        $error=1;
+				   }
+				    $num=isset($_POST['q_num']) && trim($_POST['q_num'] )? test_input($_POST['q_num']) :'';
+					$numrow=array();
+					$numrow=explode('~',$num);
+					$numrow[0]=1;
+					for($d=0; $d<count($numrow); $d++)
+					{
+						$rowid=$numrow[$d];
+		            	$q_index=isset($_POST['q_index'.$rowid]) && $_POST['q_index'.$rowid] ?test_input($_POST['q_index'.$rowid]) :'';                       
+		            	$qualif=isset($_POST['qualif'.$rowid]) && $_POST['qualif'.$rowid] ?test_input($_POST['qualif'.$rowid]) :'';                       
+					    $univers=isset($_POST['univer'.$rowid]) && trim($_POST['univer'.$rowid] )? test_input($_POST['univer'.$rowid]) :'';
+	                    $completedt=isset($_POST['com_date'.$rowid]) && trim($_POST['com_date'.$rowid] )? test_input($_POST['com_date'.$rowid]) :'';
+	                    $mark=isset($_POST['mark'.$rowid]) && trim($_POST['mark'.$rowid] )? test_input($_POST['mark'.$rowid]) :'';
+	                    $name_ins=isset($_POST['insti_name'.$rowid]) && trim($_POST['insti_name'.$rowid] )? test_input($_POST['insti_name'.$rowid]) :'';
+						$qualifi=getAfield($conn,"qualif_name","security.qualification","where  qualif_id='$qualif'");
+				        $univer=getAfield($conn,"university_name","security.university","where university_id='$univers'"); 
+					    if($completedt)$completedt=getdbdate($completedt);else $completedt='NULL';
+						//print("a".$q_index);
+					     if($q_index=="")
+						  { 
+				            $mes1=InsertQry($conn,"parameter.emp_qualification","emp_id,qualification,institution,university,complete_dt,mark_per","'$empid','$qualifi',' $name_ins','$univer','$completedt','$mark'");
+						  }	
+						  else
+						  {
+				           $mes1=UpdateQry($conn,"parameter.emp_qualification","qualification='$qualifi',institution='$name_ins',university='$univer',complete_dt='$completedt',mark_per='$mark'","where qualif_index='$q_index'");
+					     }
+					if($mes1==false)
+				        {
+						   pg_query($conn,"ROLLBACK");
+				           $error=1;
+						}
+				    }
+				
+					if($error==0)
+					{
+					    pg_query($conn,"COMMIT");
+						print("<script>alert('Employee Details Updated Successfully'); window.parent.location.href='employeedetails.php';</script>");
+					}	
+					else
+						print("<script>alert('Employee Details Updation Failed!!');</script>");
+		    	}						
+			else
+			{
+					print("<script>alert('Employee Details cannot be updated!!');</script>");
+			}
+		  
+		}
+			
+//Button Approve	
+			if(isset($_POST['butn_appruv'])=="Approve")
+			{
+				$employ_index=isset($_POST['employee_index']) && trim($_POST['employee_index'] )? test_input($_POST['employee_index']) :'';
+				$apprl_flg=getAfield($conn,"approveflg","parameter.employee_m","where emp_index='$employ_index'" );
+               
+				if($employ_index && ($apprl_flg==1 || $apprl_flg==2))
+				{
+					$mes_updt=UpdateQry($conn,"parameter.employee_m","approveflg=3,approve_userid=$CurUsId,approvedt='now()'","where emp_index='$employ_index'");
+					if($mes_updt==true)
+					{
+						print("<script>alert('Employee Details Approved Successfully');</script>");
+					}
+					else
+					{
+						print("<script>alert('Employee Details Approved Failed');</script>");
+					}
+				}
+				else
+				{
+					print("<script>alert('Employee Details cannot be approved!!');</script>");
+				}
+			}
+		}
+	//}
+?>
+<html>
+<link rel="stylesheet" href="../css/jquery.css">
+<link type="text/css" rel="stylesheet" href="../css/extstyle.css">
+<link rel="stylesheet" type="text/css" href="../DataTables/media/css/jquery.dataTables.min.css">
+<link rel="stylesheet" type="text/css" href="../DataTables/media/css/dataTables.jqueryui.min.css">
+<head>
+	<title>Govt.Medical College Hospital</title>
+	<script src="../js/jquery2.js"></script>
+	<script src="../js/jquery3.js"></script>
+	<script type="text/javascript" charset="utf8" src="../DataTables/media/js/jquery.dataTables.js"></script>
+	<script type="text/javascript" charset="utf8" src="../DataTables/media/js/dataTables.jqueryui.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/calendar.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/lang/calendar-en.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/calendar-setup.js"></script>
+	<script>
+		function stringchknum(vlue,idv)
+		{
+			if (isNaN(vlue))
+			{
+				document.getElementById(idv).value="";
+				alert("Only Numbers are Possible");
+				return false;
+			}
+			else
+			{
+				return true;
+			}
+		}
+	function fullvalid(btnid)
+	{
+		var btnvlue=document.getElementById(btnid).value;
+		var times=document.getElementById("q_num").value;
+			//alert(times);
+			var flag=0;
+			if(times)
+			{
+				var sp_vlu=times.split('~')
+				var len=sp_vlu.length;
+				for(var l=1;l<len;l++)
+				{
+					var valuel=sp_vlu[l];
+					chk_vlu=document.getElementById('qualif'+valuel).value;
+					//alert(chk_vlu);
+					if(chk_vlu=="")
+					{
+						flag=1;
+					}
+					
+				}
+		}
+		if(!document.getElementById("empname").value)
+		{
+			alert("Please Enter Employee name");
+			document.getElementById("empname").focus();
+			return false;
+		}
+		else
+		if(!document.getElementById("address").value)
+		{
+			alert("Please Enter Address");
+			document.getElementById("address").focus();
+			return false;
+		}
+		else
+		if(document.getElementById("designation").value==0)
+		{
+			alert("Please Select Designation");
+			document.getElementById("designation").focus();
+			return false;
+		}
+		else
+		if(document.getElementById("phoneno").value==0)
+		{
+			alert("Please Enter Your Number");
+			document.getElementById("phoneno").focus();
+			return false;
+		}
+		else
+		if(document.getElementById("basicpay").value==0)
+		{
+			alert("Please Enter The Basic");
+			document.getElementById("basicpay").focus();
+			return false;
+		}
+		else
+		if(document.getElementById("dob").value==0)
+		{
+			alert("Please Select Date Of Birth");
+			document.getElementById("dob").focus();
+			return false;
+		}
+		else
+		if(document.getElementById("joindt").value==0)
+		{
+			alert("Please Select Joining Date");
+			document.getElementById("joindt").focus();
+			return false;
+		}
+		/*else
+		if(document.getElementById("qualif1").value==0)
+		{
+			alert("Please Enter all Qualification details");
+			document.getElementById("qualif1").focus();
+			return false;
+		}
+		else
+		if(!document.getElementById("insti_name1").value)
+		{
+			alert("Please Enter Institute");
+			document.getElementById("insti_name1").focus();
+			return false;
+		}
+		else
+		if(document.getElementById("univer1").value==0)
+		{
+			alert("Please Select University");
+			document.getElementById("univer1").focus();
+			return false;
+		}
+		else
+		if(!document.getElementById("com_date1").value)
+		{
+			alert("Please Enter complete date");
+			document.getElementById("com_date1").focus();
+			return false;
+		}
+		else
+		if(!document.getElementById("mark1").value)
+		{
+			alert("Please Enter mark");
+			document.getElementById("mark1").focus();
+			return false;
+		}
+		else
+			if(flag==1)
+			{
+				alert("Please Enter All Qualification details");
+				return false;
+			}*/
+		var  val = show_confirm(btnvlue);
+		if(val==true)
+		{
+			return true;
+		}
+		else
+		return false;
+	
+	}
+	function show_confirm(button_name)
+	{
+		if(button_name == "Save")
+			var r=confirm("Do you want to Add Employee ..?");
+		else if(button_name == "Update")
+			var r=confirm("Do you want to Update ..?");
+		else if(button_name == "Approve")
+			var r=confirm("Do you want to Approve ..?");
+		if (r==true)
+			return true;
+		else
+			return false;
+	}
+	function clearsearch()
+	{
+		window.parent.location.href='employeedetails.php';
+	}
+	function addmorequalif()
+	{
+			
+	var times=document.getElementById("q_num").value;
+	//alert(times);
+					if(times=="")
+					{
+							timesdis=2;
+							
+
+					}
+					else
+					{
+							var sp_vlu=times.split('~');
+							//alert(sp_vlu);
+							var len=sp_vlu.length;
+							var vlaid=sp_vlu[len-1];
+							timesdis=parseInt(vlaid);
+							timesdis=timesdis+1; 
+					}
+					
+					var quali_prev=timesdis-1;
+					
+					document.getElementById('added'+timesdis).style.display="";
+					
+					vlaid=times+'~'+timesdis;
+					document.getElementById("q_num").value=vlaid;
+					times=times+1;
+			       //alert(times);
+				   
+	}
+		function delqualif(im)
+		{
+			var times=document.getElementById("q_num").value;
+			//alert(times);
+			var sp_vlu=times.split('~')
+			var len=sp_vlu.length;
+			var dispvl="";
+			
+			for(var j=0;j<=len-1;j++)
+			{
+				if(sp_vlu[j]==im)
+				{
+					document.getElementById('added'+im).style.display="none";
+					sp_vlu[j]=0;
+					
+				}
+				if(sp_vlu[j]!="")
+				{
+					dispvl=dispvl+'~'+sp_vlu[j];
+					
+				}
+				
+			}
+			
+			document.getElementById("q_num").value=dispvl;
+			
+		}
+					
+	</script>
+	
+	<style type="text/css"> 
+	@import url("../js/jscalendar/calendar-win2k-cold-2.css"); 
+	</style>
+	<style type="text/css"> 
+	@import url("../css/mcpmsstyle.css"); 
+	</style>
+	<style type="text/css">
+	.mandatory
+	{
+		color:red;
+	}
+	</style>
+</head>
+<body>
+	<form id="frm" name="frm" method="post" action="">
+	<div id="loading" align="center" style=" 
+			width: 100%;
+		   height: 100%;
+		   top: 0px;
+		   left: 0px;
+		   position: fixed;
+		   display: none;
+		   opacity: 0.7;
+		   background-color: #fff;
+		   z-index: 100;
+		   text-align: center;" > 
+	       <p align="center" style="font-size: large; top:50px; left:30px;">
+	       <img align="" src="../images/processing.gif" width="5%" height="5%" style="position: absolute;
+           top: 350px;
+           left: 520px;
+           z-index: 100; ">
+		
+	    </p>
+    </div>
+	<?php
+	MasterPageHeader("../");
+
+	?>
+	<br><br><br><br>
+		<input type="hidden" name="txtcurdate" id="txtcurdate" value="<?php  print($curnt_date);?>">
+	    <input type="hidden" name="employee_index" id="employee_index" value="">
+		<!--<input type="hidden" name="qualif_num" id="qualif_num" value="">-->
+        <input type="hidden" name="q_num" id="q_num" value="">
+		<input type="hidden" name="hidsaveval" id="hidsaveval" value="<?php print($savefunc)?>">
+	<input type="hidden" name="updateval" id="updateval" value="<?php print($updatefunc)?>">
+	<input type="hidden" name="hidaprvval" id="hidaprvval" value="<?php print($approvfunc)?>">
+<?php
+if($flagfunc)
+{
+?>
+		
+	<table width="80%" cellpadding="3" cellspacing="3" border="0" align="center" class="tb_main1m">
+		<tr class="headerrow">
+			<td colspan="3" align="center"><b>EMPLOYEE DETAILS</b></td>
+		</tr>
+		<tr>
+		<td class="labels"><fieldset class="fieldsetnew">
+		<table width="80%" >
+        <tr>
+            <td colspan="3" ><legend>Employee Details</legend></td>
+	  	  </tr>
+			<tr>
+			<td width="28%" align="left"><label class="fontlabel">
+			<div align="left">ID</div>
+			</label></td>
+			  <td width="3%">:</td>
+			<td width="16%"><input name="empid" type="text" id="empid" class="txtboxreadonly" readonly="yes" value="<?php print($employee_id)?>"></td>
+		
+
+		    <td width="21%">&nbsp;</td>
+		    <td width="1%">&nbsp;</td>
+		    <td width="31%">&nbsp;</td>
+		  </tr>
+		<tr>
+		  <td width="28%" align="left"><label class="fontlabel">
+		  <div align="left">Name<span class="mandatory">*</span></div>
+		  </label></td>
+			<td width="3%">:</td>
+			<td width="16%"><input type="text" name="empname" id="empname" class="txtbox"  onpaste="return false" maxlength="50"></td><!--onBlur="return ajaxpagemcpms('Load_product');"--> 
+			<td align="left"><label class="fontlabel">
+			  <div align="left">Address<span class="mandatory">*</span></div>
+			</label></td>
+		    <td>:</td>
+		    <td><textarea name="address" id="address"  class="txtareabx" onPaste="return false" maxlength="100"></textarea></td>
+		</tr>
+        <tr>
+          <td align="left"><label class="fontlabel">
+          <div align="left">Designation<span class="mandatory">*</span></div>
+          </label></td>
+          <td>:</td>
+          <td><select name="designation" id="designation" class="combo_small">
+            <option value="0">--Select Designation--</option>
+            <?php  LoadCombo($conn,"security.designation","desigid","designation",'',"order by designation asc"); ?>
+          </select></td>
+          <td><label class="fontlabel">
+            <div align="left">Phone<span class="mandatory">*</span></div>
+          </label></td>
+          <td>:</td>
+          <td><input type="text" name="phoneno" id="phoneno" class="txtbox"  onkeypress="return numeric(event) ;" onPaste="return false" onBlur="return stringchknum(this.value,this.id);" onChange="return ValidatePhone(this.id)" maxlength="12"></td>
+        </tr>
+        <tr>
+          <td align="left"><label class="fontlabel">
+          <div align="left">Basic<span class="mandatory">*</span></div>
+          </label></td>
+          <td>:</td>
+          <td><input type="text" name="basicpay" id="basicpay" class="txtbox"  onKeyPress="return numeric(event);" maxlength="5" onPaste="return false"></td>
+          <td width="21%"><div align="left"></div></td>
+            <td width="1%">&nbsp;</td>
+            <td width="31%"></td>
+        </tr>
+		<tr>
+		  <td align="left"><label class="fontlabel">
+		  <div align="left">Date of Birth<span class="mandatory">*</span></div>
+		  </label></td>
+		  <td>:</td>
+		  <td><input type="text" name="dob" id="dob"  autofocus="autofocus" maxlength="10" class="textboxsmall1" onChange="checkDate(this),cmpdates(this, document.frm.txtcurdate.value);" onpaste="return false" value="<?php echo $curnt_date; ?>" onKeyPress="return numeric(event);">
+		    <img src="../images/cal.gif"  width="20" height="18" border="0" align="absmiddle" id="cal12"/>
+		    <script type="text/javascript">
+				Calendar.setup({
+                   inputField : "dob",
+				   ifFormat : "%d/%m/%Y",
+				   button : "cal12"
+   				});</script> </td>
+		  <td width="21%"><label class="fontlabel">
+		    <div align="left">Date of join<span class="mandatory">*</span></div>
+		  </label></td>
+		    <td width="1%">:</td>
+		    <td width="31%"><input type="text" name="joindt" id="joindt"  value="<?php echo $curnt_date; ?>" class="textboxsmall1" onChange="checkDate(this),cmpdates(this, document.frm.txtcurdate.value);" autofocus="autofocus" maxlength="10" onpaste="return false" onKeyPress="return numeric(event);">
+		      <img src="../images/cal.gif" width="20" height="18" border="0" align="absmiddle" id="cal1"/>
+	        <script type="text/javascript">
+
+				Calendar.setup({
+
+				inputField : "joindt",
+
+				ifFormat : "%d/%m/%Y",
+
+				button : "cal1"
+
+				});</script> </td>
+		</tr>
+        
+		<tr>
+		  <td width="28%"><label class="fontlabel">
+		  <div align="left">Remarks</div>
+		  </label></td>
+		  <td width="3%">:</td>
+		  <td colspan="4">
+	        <textarea name="remarks" id="remarks" class="txtboxlargem1" onPaste="return false" maxlength="100"></textarea>		    </td>
+	      </tr>
+			  <tr>
+				<td colspan="4" class="labels"><fieldset class="fieldsetnew1" >
+				<table width="50%">
+					<tr>
+						
+						<td colspan="5" ><legend>Add Qualification </legend></td>
+						 <td colspan="7"></td>
+					</tr>
+				<tr bgcolor="#CC9999">
+					<th width="207" align="center" class="tdtr1s">Qualification</th>
+					<th width="207" align="center" class="tdtr1s">Name of  Institution</th>
+					<th width="200" align="center" class="tdtr1s">University</th>
+					<th width="200" align="center" class="tdtr1s">Completed On(Date) </th>
+					<th width="200" align="center" class="tdtr1s">Marks(% or CGPA) </th>
+				</tr>
+				
+				<tr id="added1">
+					<td nowrap="nowrap">
+					<input type="hidden" name="q_index1" id="q_index1" value="">
+						<select name="qualif1" id="qualif1" class="combo_small">
+						<option value="0">--Select Qualification--</option>
+						<?php  LoadCombo($conn,"security.qualification","qualif_id","qualif_name",'',"order by qualif_id asc"); ?>
+						</select>						</td>
+						<td><input type="text" name="insti_name1" id="insti_name1" maxlength="50" value="" class="txtboxlarge12" >					</td>
+					
+			      <td><select name="univer1" id="univer1" class="combo_small">
+                    <option value="0">--Select University--</option>
+                    <?php  LoadCombo($conn,"security.university","university_id","university_name",'',"order by university_id asc"); ?>
+                  </select></td>
+				 
+				  <td><input type="text" name="com_date1" id="com_date1" value="" class="txtboxlarge12" maxlength="10" onKeyPress="return numeric(event) ;" onPaste="return false" onBlur="checkDate(this);"></td>
+					<td><input type="text" name="mark1" id="mark1" value="" class="txtboxlarge12" maxlength="5"onKeyPress="return flottype(event) ;" onPaste="return false"></td>
+					<td><img src="../images/add.png" id="habitaddbtn" name="habitaddbtn" onClick="return addmorequalif();"/></td>
+				</tr>
+				
+				
+				<?php
+		for($im=2;$im<=10;$im++)
+		{
+		?>
+		<tr id="<?php echo 'added'.$im;?>" style="display:none">
+		<input type="hidden" name="q_index<?php echo $im ?>" id="q_index<?php echo $im ?>" value="">
+			<td><select name="qualif<?php echo $im ?>" id="qualif<?php echo $im ?>" class="combo_small">
+              <option value="0">--Select Qualification--</option>
+              <?php  LoadCombo($conn,"security.qualification","qualif_id","qualif_name",'',"order by qualif_id asc"); ?>
+            </select></td>
+			<td align="center"><input type="text" name="insti_name<?php echo $im ?>" id="insti_name<?php echo $im ?>" maxlength="50" value="" class="txtboxlarge12"></td>
+			<td align="center"><select name="univer<?php echo $im ?>" id="univer<?php echo $im ?>" class="combo_small">
+              <option value="0">--Select University--</option>
+              <?php  LoadCombo($conn,"security.university","university_id","university_name",'',"order by university_id asc"); ?>
+            </select></td>
+			<td align="center"><input type="text" name="com_date<?php echo $im ?>" id="com_date<?php echo $im ?>" maxlength="10"value="" class="txtboxlarge12" onKeyPress="return numeric(event) ;" onPaste="return false" onBlur="checkDate(this);"></td>
+			<td align="center"><input type="text" name="mark<?php echo $im ?>" id="mark<?php echo $im ?>" value="" class="txtboxlarge12" maxlength="5" onKeyPress="return flottype(event) ;" onPaste="return false"></td>
+			<td align="left"><img src="../images/del.png" id="habitdel" name="habitdel"  onclick="delqualif(<?php echo $im;?>)"/></td>
+		</tr>
+		<?php
+		}
+		?>
+				</table>
+			</fieldset></td>
+			</tr>
+	    </table>
+    </fieldset></td>
+   <td colspan="2"></td>
+  </tr>
+	  <tr>
+    <td colspan="2"></td>
+  	</tr>
+		<tr>
+			<td align="center"> 
+            <input type="submit" name="butn_appruv" id="butn_appruv"  class="button1m" value="Approve"  <?php if($approvfunc<>5) { echo "class='button1'";  echo 'disabled'; } else echo "class='button1m'";?> style="display:none;" onClick="return fullvalid(this.id);">
+			  <input type="submit" name="butn_save" id="butn_save"  value="Save" <?php if($savefunc<>1) { echo "class='button1'";  echo 'disabled'; } else echo "class='button1m'";?> onClick="return fullvalid(this.id);"> 
+			  <input type="reset" name="butn_clear" id="butn_clear" class="button1m" value="Clear" onClick="return clearsearch();"></td>
+			<td width="1%">&nbsp;</td>
+			<td width="1%"></td>
+			
+		</tr>
+	  </table>
+		<table width="93%" align="center">
+		<tr>
+		<td>
+		<table id="employee_grid" class="display compact"  cellspacing="0" width="100%" >
+	<thead>
+	  <tr >
+		<th width="8%" >Employee ID</th>
+		<th width="15%" >Employee Name</th>
+		<th width="17%" >Date of Join</th>
+		<th width="24%" >Designation</th>
+		<th width="21%" >Status</th>
+		<th width="15%" >Edit</th>
+</tr>
+	 </thead>
+     
+	 <tfoot>
+	  <tr >
+		<th >Employee ID</th>
+		<th >Employee Name</th>
+		<th >Date of Join</th>
+        <th >Designation</th>
+        <th >Status</th>
+		<th >Edit</th>
+	</tr>
+	</tfoot>
+	</table>
+	<script type="text/javascript">
+		$(document).ready(
+		function(){
+				$('#employee_grid').DataTable({
+					 "order": [ 5, 'desc' ],
+					
+					 "processing": true,
+					"serverSide": true,
+					 "columnDefs": [{ "orderable": true, "searchable": false, "targets": 5}],
+					"sAjaxSource": "employee_grid.php"
+				});
+				
+		  		$('#employee_grid thead').css(
+				{
+					'cursor':'pointer',
+					'font-size':'small'
+				}
+				);
+				$('#employee_grid tbody,tfoot').css(
+				{
+					'font-size':'small'
+				}
+				
+				);
+				
+		});
+	</script>
+	</td>
+	</tr>
+	</table>
+	<?php 
+	}
+	else
+	{
+	print("<script>alert('Not Sufficient Previlege!!');</script>");
+	}
+	?>
+
+	</form>
+</body>
+</html>

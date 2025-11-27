@@ -1,0 +1,321 @@
+<?php
+	if(!isset($_SESSION))  session_start();
+	include("../Functions/commonfns.php");
+	include("../js/snccjsfns.js");
+	include("../System/headermaster.php");
+	include("scheme_prefix_ajax.js");
+	$conn=dbconnect();
+	$user_offtype_id=$_SESSION['office_type'];
+	$counter_index = $_SESSION['counter_id'];
+	$officeid=$_SESSION['office_id'];
+	//echo "office".$officeid;
+	$client_ip=$_SERVER['REMOTE_ADDR'];
+	$curnt_date=date('d/m/Y');
+	$cur_userid=getCurUserId();
+	$CurUsId=getCurUserId();
+	$roleid=$_SESSION['user_role']; 
+	//$encripted_menuidies=$_REQUEST['pstr']; 
+	//print "value of se===".$_SESSION['pstr']=$encripted_menuidies;
+	if(isset($_REQUEST['pstr']))
+	$encripted_menuidies=$_REQUEST['pstr'];
+	else
+	$encripted_menuidies=$_SESSION['pster_scheme'];
+	$_SESSION['pster_scheme']=$encripted_menuidies;
+	$activitytime=date('H:i:s');
+	$activitydate=date('Y-m-d');
+	$savefnc=check_permission_action($encripted_menuidies,$conn,$cur_userid,$roleid,2);//delete
+	$flagfunc=check_permission($encripted_menuidies,$conn,$cur_userid,$roleid); 
+	
+	//echo "cur_userid=".$cur_userid."roleid=".$roleid."encripted_menuidies=".base64_decode($encripted_menuidies)."flagfunc=".$flagfunc."delfunc=".$delfunc;
+	if($_SERVER['REQUEST_METHOD']=="POST")
+	{
+			$beg_wrk="BEGIN WORK";
+			$ret_wrk="ROLLBACK WORK";
+			$com_wrk="COMMIT WORK";
+			//print "val====".$encripted_menuidies=$_SESSION['pstr'];
+			
+			$scheme=isset($_POST['cmb_scheme']) && $_POST['cmb_scheme'] ?test_input($_POST['cmb_scheme'] ):'0';
+			$scheme_prefix=isset($_POST['txt_scheme_prefix']) && $_POST['txt_scheme_prefix'] ?test_input($_POST['txt_scheme_prefix'] ):'0';
+			$billnum=isset($_POST['txt_bill_no']) && $_POST['txt_bill_no'] ?test_input($_POST['txt_bill_no'] ):'0';
+			$billnum = explode('/',$billnum);
+			$last_billno=$billnum[1];
+			if(isset($_POST['butn_save']) )
+			{
+					$error = 0;
+					pg_query ($conn, $beg_wrk);
+					if($scheme && $scheme_prefix)
+					{
+						$prefix_exist=getAfield($conn,"scheme_prefix","counter.lp_sales_countup","where scheme_index=$scheme");
+						if($prefix_exist)
+						{
+						pg_query($conn,$ret_wrk);
+						$dis_msg = "Scheme Prefix Already Added";
+						}
+					else
+					{
+						$fields = "scheme_index, scheme_prefix, last_billno";
+						$values = "$scheme, '$scheme_prefix', $last_billno";
+						$main=InsertQry($conn,"counter.lp_sales_countup",$fields,$values);
+							
+							$activityflag=3;
+							$activity_table_name='counter.lp_sales_countup';
+							$activity_table_index1=getmaximumvalue('scheme_index',$activity_table_name,'');
+							$activity_table_index=$activity_table_index1-1;
+							//echo "RESHMA".$encripted_menuidies;
+							//$activityqry=activity_log_keeping($cur_userid,$client_ip,$activitydate,$activitytime,$officeid,$encripted_menuidies,$conn,$roleid,$activityflag,$activity_table_index,$activity_table_name,$counter_index,$user_offtype_id,$remarks);
+							if($error == 1 )
+							{
+									pg_query($conn,$ret_wrk);
+									$dis_msg = "Operation Failed";
+							}
+							else if($error == 0 )
+							{		
+									pg_query($conn,$com_wrk);
+									/*echo "<script> alert('Scheme changed successfully!!'); </script>";
+									print("<script> window.parent.location.href='scheme_change.php?pastr='$encripted_menuidies;</script>");*/
+									print("<script>alert('Scheme prefix added successfully'); window.parent.location.href='scheme_prefix_add.php';</script>");
+							}
+					}
+					}
+					else
+					{
+							$dis_msg = "Please correctly insert all mandatory input fields";
+							
+					}
+							
+			}
+			
+			if($dis_msg)
+			msgalert($dis_msg);
+	}////////////($_SERVER method if//////////
+?>
+<html>
+<link rel="stylesheet" href="../css/jquery.css">
+<link type="text/css" rel="stylesheet" href="../css/extstyle.css">
+<head>
+	<title>Govt.Medical College Hospital</title>
+	<script src="../js/jquery2.js"></script>
+	<script src="../js/jquery3.js"></script>
+	<script type="text/javascript" charset="utf8" src="../DataTables/media/js/jquery.dataTables.js"></script>
+	<script type="text/javascript" charset="utf8" src="../DataTables/media/js/dataTables.jqueryui.js"></script>
+	<link rel="stylesheet" type="text/css" href="../DataTables/media/css/jquery.dataTables.min.css">
+	<link rel="stylesheet" type="text/css" href="../DataTables/media/css/dataTables.jqueryui.min.css">
+
+	<!-- <script type="text/javascript" src="../js/jscalendar/calendar.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/lang/calendar-en.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/calendar-setup.js"></script> -->
+	
+	<link type="text/css" rel="stylesheet" href="../css/default_style.css">
+	<link type="text/css" rel="stylesheet" href="../css/extstyle.css">
+	<script>
+	function loadbill()
+	{
+	$(function() {
+		$( "#txt_billno" ).autocomplete({
+		//source: 'counter_sales_cancel_search.php?counter_id='+document.getElementById('cmb_counter').value,
+		source: 'counter_sales_cancel_search.php',
+		minLength: 1
+		});
+		
+	});
+	}
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+////////////////                                                     For  Counter Setting And  BillNo Box Enabling                                                    ///////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		function counter_setting(element)
+		{
+				if(element.value !=  0)
+				{
+						document.getElementById('txt_billno').value = "";
+						document.getElementById('txt_billno').disabled = false;
+						
+				}
+				else
+				{
+						document.getElementById('txt_billno').value = "";
+						document.getElementById('txt_billno').disabled = true;
+				}
+				
+		}
+		function fullvalid(btnid)
+		{
+				
+				if(document.getElementById('txt_scheme_prefix').value=="")
+				{
+						alert("Please Enter the scheme prefix!!");
+						document.getElementById('txt_scheme_prefix').focus();
+						return false;
+				}
+				else 
+				return true;
+		}
+		function resetall()
+		{
+			window.parent.location.href='scheme_change.php';
+		}
+		
+	</script>
+	<style type="text/css">
+	.mandatory
+	{
+		color:red;
+	}
+	</style>
+	<style type="text/css"> 
+	@import url("../js/jscalendar/calendar-win2k-cold-2.css"); 
+	</style>
+	<style type="text/css"> 
+	@import url("../css/mcpmsstyle.css"); 
+	</style>
+</head>
+<body>
+<?php
+	MasterPageHeader("../");
+	?>
+	<br><br><br><br>
+	<?php
+	if($flagfunc)
+	{
+	?>
+	<form id="frm" name="frm" method="post"   >
+	<div id="loading" align="center" style=" 
+				width: 100%;
+		   height: 100%;
+		   top: 0px;
+		   left: 0px;
+		   position: fixed;
+		   display: none;
+		   opacity: 0.7;
+		   background-color: #fff;
+		   z-index: 100;
+		   text-align: center;" > 
+	  <p align="center" style="font-size: large; top:50px; left:30px;">
+	
+		<img align="" src="../images/processing.gif" width="5%" height="5%" style="position: absolute;
+  top: 350px;
+  left: 520px;
+  z-index: 100; ">
+		
+	  </p>
+</div>
+	
+	<input type="hidden" name="product_num" id="product_num" value="" >
+	<table width="100%" cellpadding="3" cellspacing="3" border="0" align="center" class="tb_main1m">
+      <tr class="headerrow">
+        <td colspan="6" align="center"><b>Scheme Prefix </b></td>
+      </tr>
+      <tr>
+        <td height="299" colspan="4" align="center" ><fieldset  class="fieldsetnew1" >
+          <table width="100%"  align="center">
+            <tr>
+              <td colspan="6" ><legend>Scheme Details</legend></td>
+            </tr>
+            <tr>
+              <td width="50%"  align="right">Scheme<span class="mandatory"></span></td>
+              <td width="5%" >:</td>
+              <td width="30%" nowrap="nowrap" ><select name="cmb_scheme" id="cmb_scheme"  style="width:200px "  onChange="load_billno(this.value);"  >
+                  <option value="0">--Select</option>
+                  <?php 
+				LoadCombo($conn,"parameter.lp_customer_m","customer_index","cname","","","where customer_index is not null"); 
+				?>
+				 
+                </select>
+            <!--onKeyUP="load_details('BillNoAutoComplete');" -->
+              </td>
+              <td width="50%"  align="right">&nbsp;</td>
+              <td width="5%" >&nbsp;</td>
+              <td width="30%" >&nbsp;</td>
+            </tr>
+           <tr>
+              <td width="50%"  align="right">Last BillNo</td>
+              <td width="5%" >:</td>
+              <td width="30%" nowrap="nowrap" >
+            <input name="txt_bill_no" id="txt_bill_no" type="text"  size="25" maxlength="50" readonly="readonly">  
+			 <!--<input name="txt_scheme_num" id="txt_scheme_num" type="hidden"  size="10" maxlength="50" readonly="readonly">
+           onKeyUP="load_details('BillNoAutoComplete');" -->
+              </td>
+              <td width="50%"  align="right">&nbsp;</td>
+              <td width="5%" >&nbsp;</td>
+              <td width="30%" >&nbsp;</td>
+            </tr>
+			<!-- <tr>
+              <td width="50%"  align="right">New Scheme</td>
+              <td width="5%" >:</td>
+              <td width="30%" nowrap="nowrap" >
+            <input name="txt_scheme_new" id="txt_scheme_new" type="text"  size="25" maxlength="50">
+        
+              </td>
+              <td width="50%"  align="right">&nbsp;</td>
+              <td width="5%" >&nbsp;</td>
+              <td width="30%" >&nbsp;</td>
+            </tr>-->
+			  <tr>
+                     <td width="50%"  align="right">Scheme Prefix <span class="mandatory">*</span></td>
+                    <td >:</td>
+                    <td ><input name="txt_scheme_prefix" id="txt_scheme_prefix" type="text"  size="4" maxlength="4"></td>
+					</tr>
+        </table>
+        </fieldset></td>
+      </tr>
+      <tr>
+       
+        <td colspan="3" width="36%" align="right"><input type="submit" name="butn_save" id="butn_save" value="Save" onClick="return fullvalid();" <?php if($savefnc<>1) { echo "class='button1'";  echo 'disabled'; } else echo "class='button1m'";?>/></td>
+        <td colspan="3" width="40%" align="left"><input type="reset" class="button1m" name="butn_clear" id="butn_clear" value="Clear" onClick="return resetall();"/></td>
+
+      </tr>
+    </table>
+	</form>
+<table width="93%"  align="center">
+		<tr>
+		<td>
+		<table id="local_purchase_grid" class="display"  cellspacing="0" width="100%" >
+	<thead>
+	 <tr >
+		<th width="29%" align="left">Scheme Name</th>
+		<th width="27%" align="left">Scheme Prefix</th>
+		
+	</tr>
+	</tfoot>
+	</table>
+	
+			<script type="text/javascript">
+		$(document).ready(
+		function(){
+				$('#local_purchase_grid').DataTable({
+					 "order": [ 0, 'desc' ],
+					
+					 "processing": true,
+					"serverSide": true,
+					 "columnDefs": [{ "orderable": false, "searchable": true, "targets": 1 }],
+					"sAjaxSource": "scheme_prefix_grid.php"
+				});
+				
+		  		$('#scheme_prefix_grid thead').css(
+				{
+				'cursor':'pointer',
+				'font-size':'small'
+				}
+				);
+				$('#scheme_prefix_grid tbody,tfoot').css(
+				{
+				
+				'font-size':'small'
+				}
+				
+				);
+				
+		});
+	</script>
+	</td>
+	</tr>
+	</table>
+	<?php 
+	}
+	else
+	{
+	print("<script>alert('Not Sufficient Previlege!!');</script>");
+	}
+	?>
+	
+</body>
+</html>

@@ -1,0 +1,92 @@
+	1		txtname
+	2		radgender
+	3		txtdob
+	4		cboreligion
+	5		cbojawancat
+	6		cborescat
+	7		txtaadhar
+	8		txtfathername
+	9		txtmother
+	10		cboblood
+	11 !)chkrepatriot !!)chkscouts !!!)chkthsjts !V)chkphychalge V)chkspotqta V!)chkjuvenile V!!)chkangloind              V!!!)chklakand
+	12		txthousename
+	13		txtstreetotplace
+	14		txtpostofc
+	15		cmbstate
+	16		cmbdistrict
+	17		cmbcorptn
+	18		cmbmunciplty
+	19		cmbpanchyth
+	20		cmbblock
+	21		txtpincode
+	22		txtmobnum
+	23		txtlannum
+	24		txtemail
+	25		cmbnatveplace
+
+       chksameasadd
+			26		txthousename1
+			27		txtstreetotplace1
+			28		txtpostofc1
+			29		cmbstate1
+			30		cmbdistrict1
+			31		cmbcorptn1
+			32		cmbmunciplty1
+			33		cmbpanchyth1
+			34		cmbblock1
+			35		txtpincode1
+			36		txtmobnum1
+			37		txtlannum1
+			38		txtemail1
+			39		cmbnatveplace1
+
+rad_eligible
+
+	40		cmbmatricltn
+	41		txtyearofpass
+	42		cmbmonthofpass
+	43		txtregnum
+	44		cmbbordorunivsty
+
+
+
+
+
+cmbacdyr
+cmbacdsessn
+
+cmbdistcho1
+cmbinstcho1
+cmbtradtyp1
+cmbtradecho1
+cmbdistcho2
+cmbinstcho2
+cmbtradtyp2
+cmbtradecho2
+cmbdistcho3
+cmbinstcho3
+cmbtradtyp3
+cmbtradecho3
+cmbdistcho4
+cmbinstcho4
+cmbtradtyp4
+cmbtradecho4
+cmbdistcho5
+cmbinstcho5
+cmbtradtyp5
+cmbtradecho5
+
+
+	45	rad_nssA
+
+	46	rad_statelevel
+	
+	47	rad_nativity
+
+	48	rad_higher
+
+chk_declartn
+	
+
+
+

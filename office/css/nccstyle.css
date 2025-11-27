@@ -1,0 +1,214 @@
+/* CSS Document */
+body { margin-top:0px; margin-left:0px;margin-right:0px; background-color:#FFFFFF;
+}
+.button {
+    border: 1px solid #006;
+    background: #ccf;
+}
+.button:hover {
+    border: 1px solid #f00;
+    background: #eef;
+}
+.txtbox {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid #d1c7ac;
+	width: 140px;
+	color:#333333;
+	padding:3px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+
+.txtboxlarge {
+	background-image:url(images/form_bg.jpg);
+	background-repeat:repeat-x;
+	border:1px solid;
+	width: 250px;
+	
+	padding:2px;
+	margin-right:4px;
+	margin-bottom:8px;
+	font-family:tahoma, arial, sans-serif;
+}
+.table_bor_1 { border: #299FA9 1px solid} 
+.table_bor_2 { border: #B4D6FE 1px solid}
+.buttons { font-family:Verdana, Arial, Helvetica, sans-serif; font-size:12px; height:25;}
+.sub_bt {font-family:verdana; font-size:12px; height:24; border:outset #FF9875; background-color:#FF9875}
+.style14 {color: #003399; font-style: italic; }
+.style17 {color: #FFFFFF; font-style: italic; }
+.style18 {color: #FF0000}
+.style19 {color: #FFFF00}
+.style21 {color: #FFFF00; font-weight: bold; }
+.style141 {color: #003399; font-style: bold; }
+
+.mStyle{ font-family:Verdana, Arial, Helvetica, sans-serif; font-size:13px; color:#7C30AF; font-weight:bold}
+.offiStyle{font-family:Arial, Helvetica, sans-serif; font-size:12px; font-weight:normal; color:#9A3A0C}
+.cndispHea 
+{   
+    font: bold 11px Arial, Verdana, Helvetica,  sans-serif;
+	color:#FFFF00;
+    
+	font-weight:bold;
+}
+
+.cndispNor
+{
+    font: bold 12px Arial, Verdana, Helvetica,  sans-serif;
+    color:#FFFFFF;
+	font-weight:normal;
+}
+.cndispHear
+{   
+    font: bold 12px Arial, Verdana, Helvetica,  sans-serif;
+	color:#D80039;
+    
+	font-weight:bold;
+}
+.cndispHear1
+{   
+    font:bold 12px Arial, Verdana, Helvetica,  sans-serif;
+	color:#D80039;
+	font-weight:normal;
+}
+.cndispNorl1
+{
+    font: bold 12px Arial, Verdana, Helvetica,  sans-serif;
+    color:#0066FF;
+	font-weight:bold;
+}
+.cndispNorl
+{
+    font: bold 12px Arial, Verdana, Helvetica,  sans-serif;
+    color:#0066FF;
+	font-weight:normal;
+}
+.cndispNorl5
+{
+    font: bold 12px Arial, Verdana, Helvetica,  sans-serif;
+    color:#000080;
+	font-weight:bold;
+}
+
+.btnstyle
+{
+	color:#330099;
+	font: bold 84% 'trebuchet ms',helvetica,sans-serif;
+	background-color:#66CCFF;
+	border: 1px solid;
+	border-color:#000000;
+	filter:progid:DXImageTransform.Microsoft.Gradient(GradientType=0,StartColorStr='#ffffffff',EndColorStr='#ffeeddaa');
+}
+
+.btnstyle_len
+{
+ color:#330099;font: bold 84% 'trebuchet ms',helvetica,sans-serif;background-color:#ffe6cc; border: 1px solid; border-color:#000000; filter:progid:DXImageTransform.Microsoft.Gradient(GradientType=0,StartColorStr='#ffffffff',EndColorStr='#ffeeddaa'); width:110px;
+}
+.tdtr{border-color:#235395; color:#235395; font-family:Geneva, Arial, Helvetica, sans-serif; font-size:12px}
+.tdth{border-color:#235395; color:#FFFFFF; font-family:Geneva, Arial, Helvetica, sans-serif; font-size:13px;}
+.tbtoplink{color:#FFFFFF; font-family:Geneva, Arial, Helvetica, sans-serif; font-size:13px}
+.tbtoplinkbl{color:#000000; font-family:Geneva, Arial, Helvetica, sans-serif; font-size:13px}
+
+.tbtoplinksearch{color:#000099; font-family:Arial, Helvetica, sans-serif; font-size:14px}
+.smalltxt{width:50px;font-size:13px;border-style: solid;border-width: 1;border-color:#000000;
+			  height:18px;color:#990000;background-color:#FFFFFF;text-align:center;font-weight:bold;}
+.rptfontstyle{font-size:12px; color:#0033CC; font-family:Geneva, Arial, Helvetica, sans-serif;}
+			  
+/*=============================================================================================================================*/			 
+/* CSS Document 
+.font_style
+{
+	border:medium none;
+	font-family:Verdana,Arial,Helvetica,sans-serif;
+	font-size:12px;
+	font_style:bold;
+}
+.Hdfont_style
+{
+	border:medium none;
+	font-family:Verdana,Arial,Helvetica,sans-serif;
+	font-weight:bold;
+	font-size:14px;
+	color:#663300;
+}
+.btnstyle
+{
+	background-color:#666600;
+	border:thin outset;
+	color:#66FFFF;
+	font-family:Verdana,Arial,Helvetica,sans-serif;
+	font-size:12px;
+	font-weight:bold;
+	height:25px;
+}*/
+.textboxsmall
+{
+	width:140px;
+}
+.textboxvrysmall
+{
+	width:75px;
+}
+
+.combo_small
+{
+	width:140px;
+	font-size:11px;
+}
+.combo_verysmall
+{
+	width:70px;
+	font-size:11px;
+}
+
+.combo_large
+{
+	width:250px;
+	font-size:12px;
+}
+a.myMenu:link {
+	COLOR: #0033FF;
+	font-size:13px;
+	font-weight:bold;
+	text-decoration:none;
+	font-family:Verdana, Arial, Helvetica, sans-serif;
+}
+a.myMenu:visited {
+	COLOR: #0033FF;
+	font-size:13px;
+	font-weight:bold;
+	text-decoration:none;
+	font-family:Verdana, Arial, Helvetica, sans-serif;
+}
+a.myMenu:hover {
+	COLOR:#800080;
+	font-size:13px;
+	font-weight:bold;
+	text-decoration:none;
+	font-family:Verdana, Arial, Helvetica, sans-serif;
+}
+a.myMenu:active {
+	COLOR: #009900;
+	font-size:13px;
+	font-weight:bold;
+	text-decoration:none;
+	font-family:Verdana, Arial, Helvetica, sans-serif;
+}
+/*
+.table_bor_1 { border: #299FA9 1px solid}
+	.tdtr{border-color:#299FA9; color:#400040; font-family:Geneva, Arial, Helvetica, sans-serif; font-size:14px}
+	.tdth{border-color:#299FA9; color:#FEE0FD; font-family:Geneva, Arial, Helvetica, sans-serif; font-size:14px}*/	  
+	/*style for label*/
+.labelyes{
+color:#009933;
+}
+.labelno{
+color:#FF0000;
+}
+.labelpend{
+
+color:#FF9900;
+
+
+}

@@ -1,0 +1,659 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+<title>Govt.Medical College Hospital</title>
+<style>
+p.small {
+    line-height:0.5%;
+}
+</style>
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+<title>Untitled Document</title>
+</head>
+
+<script type="text/javascript" src="../css/mcpmsstyle.css"></script>
+<style type="text/css"> 
+@import url("../js/jscalendar/calendar-win2k-cold-2.css"); 
+</style>
+<style type="text/css"> 
+@import url("../css/mcpmsstyle.css"); 
+</style>
+<style type="text/css">
+.error
+{
+		color:red;
+}
+
+</style>
+<?php
+if(!isset($_SESSION)) session_start();
+include("../Functions/commonfns.php");
+//require("../PDF/fpdf.php");	
+$conn=dbconnect();
+/***************************************/
+$CurUsId=getCurUserId();
+$select_user="SELECT employeename from security.userdetails where userid=$CurUsId";
+$result=pg_query($conn,$select_user);
+while($Rows=pg_fetch_object($result))
+	{
+		 $employ_name=$Rows->employeename;
+	}
+/***************************************/
+
+function DispHead($billdt,$patient,$billno,$doctor)
+{//echo "qqqqqqqqqqqqqqqqqqq";
+	
+	print("<table width=\"771px\"  border=\"0\" cellspacing=\"0\" cellpadding=\"0\" align=\"left\">
+ <tr height=\"56px\">
+    <td>
+	<table width=\"100%\"   height=\"49px\"  border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
+	     <tr height=\"168px\">
+		 <td >&nbsp;</td>
+		 </tr>
+		
+		 <tr height=\"43px\">
+		 <td >&nbsp;</td>
+		 <td>&nbsp;</td>
+         <td>&nbsp;</td>
+         <td>&nbsp;</td> 
+		 </tr>
+		 
+         <tr>
+        <td width=\"10%\">&nbsp;</td>
+        <td width=\"33%\"></td>
+        <td width=\"12%\">&nbsp;</td>
+        <td width=\"49%\">&nbsp;</td>
+       </tr>
+	  
+      <tr>
+        <td>&nbsp;</td>
+        <td class=\"billfontop\">$billdt</td>
+        <td>&nbsp;</td>
+        <td class=\"billfontop\">$patient</td>
+      </tr>
+	  
+      <tr>
+        <td>&nbsp;</td>
+        <td class=\"billfontop\">$billno</td>
+        <td>&nbsp;</td>
+        <td class=\"billfontop\">$doctor</td>
+      </tr>
+	  
+    </table>
+	
+	</td>
+  </tr>
+  
+	<tr  class=\"billfontblank\">
+		<td valign=\"bottom\">&nbsp;</td>
+	 </tr>
+	 
+	  <tr>
+      <td>
+             <table width=\"100%\"  border=\"0\" cellspacing=\"0\" cellpadding=\"0\"> 
+");
+
+}
+
+?>
+<?php
+$billindex=$_REQUEST['billid'];
+$mrp_tot_both=0;
+//echo "hii".$billno;
+$patient=getAfield($conn,"patient","counter.sales_m ","where bill_index=$billindex" );
+$doctor=getAfield($conn,"doctor","counter.sales_m ","where bill_index=$billindex" );
+$billno=getAfield($conn,"billno","counter.sales_m ","where bill_index=$billindex" );
+$toatl_amt=getAfield($conn,"total","counter.sales_m","where bill_index='$billindex'");  
+
+$date=date("d-m-Y");
+$time=date("h:i:sa"); 
+$billdt=$date." ".$time;
+$sql_bill_data="select product_index,batch_id,mrp,quantity from counter.sales_d where bill_index=$billindex order by oid asc";
+	$sl=1;
+	$qury_row_data=pg_query($conn,$sql_bill_data);
+		while($rows=pg_fetch_object($qury_row_data))
+			{
+					$product_index=$rows->product_index;
+					$batch_id=$rows->batch_id;
+					$rate=$rows->mrp; /////////////////////////mrp in table represents selling price
+					$quantity=$rows->quantity;
+					$quantity=(int)$quantity;
+					$Stock_godown_index=getAfield($conn,"stock_godown_m_index","godown.stock_godown_m","where product_index = $product_index and batch_id = '$batch_id'" );	
+					$mrp1=getAfield($conn,"mrp","godown.stock_godown_m","where stock_godown_m_index = $Stock_godown_index " );
+					$packet=getAfield($conn,"packet","godown.stock_godown_m","where product_index = $product_index and batch_id = '$batch_id'" );	
+					$mrp=$mrp1/$packet;
+					$mrp_tot_each=$quantity*$mrp;
+					$mrp_tot_both+=$mrp_tot_each; 
+					
+			}//height="381px" 
+			$save_rupees=round(($mrp_tot_both-$toatl_amt),2); 
+?>
+<body><table width="771px"  border="0" cellspacing="0" cellpadding="0" align="left">
+ <tr height="56px">
+    <td>
+	         <table width="100%" height="49px" border="0" cellspacing="0" cellpadding="0">
+			  		 <tr height="34.7px">
+						<td>&nbsp;</td>
+					  </tr>
+					  <tr height="43px" >
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+					  </tr>
+					  <tr>
+						<td width="10%">&nbsp;</td>
+						<td width="33%" class="billfontop">&nbsp;</td>
+						<td width="14%">&nbsp;</td>
+						<td width="49%">&nbsp;</td>
+					  </tr>
+					  <tr>
+						<td>&nbsp;</td>
+						<td class="billfontop"><?php print($billdt);?></td>
+						<td>&nbsp;</td>
+						<td class="billfontop"><?php print($patient);?></td>
+					  </tr>
+					  <tr>
+						<td>&nbsp;</td>
+						<td class="billfontop"><?php print($billno);?></td>
+						<td>&nbsp;</td>
+						<td class="billfontop"><?php print($doctor);?></td>
+					  </tr>
+			</table>
+	</td>
+  </tr>
+  
+<tr  class="billfontblank">
+    <td valign="bottom">&nbsp;</td>
+  </tr>
+  
+  <tr>
+   <td>
+             <table width="100%"  border="0" cellspacing="0" cellpadding="0"> 
+			 <?php
+				$sql_bill="select product_index,batch_id,amount,mrp,quantity,created from counter.sales_d where bill_index=$billindex order by oid asc";
+				$sl=1;
+				$i=0;
+				$L=0;
+				$M=0;
+				$new_rowcount=0;
+				
+				$qury_row=pg_query($conn,$sql_bill);
+				$rowscount = pg_num_rows($qury_row);   // total rows
+				$rowscount_dup = $rowscount;   // total rows duplicate value
+				$rowscountdup=$rowscount;
+				while($row=pg_fetch_object($qury_row))
+				{
+					//echo $rowscount;
+					$firstloop=0;
+					$product_index=$row->product_index;
+					$hsn_code=getAfield($conn,"hsn_code","parameter.product_m","where product_index=$product_index");
+					$description=getAfield($conn,"description","parameter.product_m","where product_index=$product_index");
+					$ptype=getAfield($conn,"ptype","parameter.product_m","where product_index=$product_index");
+					$comp_id=getAfield($conn,"comp_id","parameter.product_m","where product_index=$product_index");
+					$batch_id=trim($row->batch_id);
+					$amount=$row->amount;
+					$rate=$row->mrp; /////////////////////////mrp in table represents selling price
+					$quantity=$row->quantity;
+					$quantity=(int)$quantity;
+					$create_dt=$row->created;
+					
+					$sel_rate=($amount/$quantity);
+					$sr=getAfield($conn,"sel_price","godown.stock_godown_m","where product_index = $product_index and batch_id = '$batch_id'" );
+					$Stock_godown_index=getAfield($conn,"stock_godown_m_index","godown.stock_godown_m","where product_index = $product_index and batch_id = '$batch_id' " );	
+					$gst_rate=getAfield($conn,"(cgst::float+sgst::float+igst::float+ugst::float)","godown.purchase_invoice_d","where  product_index = $product_index and batch_id = '$batch_id' and  sr='$sr'" );	
+					
+					$expiry_date=getAfield($conn,"expiry_date","godown.stock_godown_m","where stock_godown_m_index = $Stock_godown_index " );
+					$mrp=getAfield($conn,"mrp","godown.stock_godown_m","where stock_godown_m_index = $Stock_godown_index " );
+					$mrp_tot_each=$quantity*$mrp;
+					$mrp_tot_both+=$mrp_tot_each;
+					$month = date("m",strtotime($expiry_date));
+					$year = date("y",strtotime($expiry_date)); 
+					$Exp_month =$month."-".$year; 
+					$amount_without_tax=$quantity * $sr;
+					$taxable_amount=$taxable_amount+$amount_without_tax;
+					$tot_gst_each=$amount_without_tax * $gst_rate/100;
+					$tot_gst=$tot_gst+$tot_gst_each;
+					$cgst=$tot_gst/2;
+					$sgst=$tot_gst/2;
+					$pay_amount=$taxable_amount+$tot_gst;
+					if($gst_rate==5)
+					{
+					$total_amnt=$quantity * $sr;
+					$total_amnt_fiv=$total_amnt_all_fiv + $total_amnt;
+					$gst_five=$total_amnt_fiv * $gst_rate/100;
+					$cgst_five=$gst_five /2;
+					$sgst_five=$gst_five /2;
+					}
+					if($gst_rate==12)
+					{
+					$total_amnt=$quantity * $sr;
+					$total_amnt_twlv=$total_amnt_twlv + $total_amnt;
+					$gst_twlv=$total_amnt_twlv * $gst_rate/100;
+					$cgst_twlv=$gst_twlv /2;
+					$sgst_twlv=$gst_twlv /2;
+					}
+					if($gst_rate==18)
+					{
+					$total_amnt=$quantity * $sr;
+					$total_amnt_eightn=$total_amnt_eightn + $total_amnt;
+					$gst_eightn=$total_amnt_eightn * $gst_rate/100;
+					$cgst_eightn=$gst_eightn /2;
+					$sgst_eightn=$gst_eightn /2;
+					}
+					if($gst_rate==28)
+					{
+					$total_amnt=$quantity * $sr;
+					$total_amnt_twntyegt=$total_amnt_twntyegt + $total_amnt;
+					$gst_twntyeght=$total_amnt_twntyegt * $gst_rate/100;
+					$cgst_twntyeight=$gst_twntyeght /2;
+					$sgst_twntyeight=$gst_twntyeght /2;
+					}
+				
+				?>
+				
+			     
+			 <?php
+					  if($rowscountdup>10)
+					   {//echo ">10";
+						 $i=$i+1;
+							   if($i<=100)
+								{
+								 $L=$L+1;
+								 ?>
+			                         <tr height="15px">
+									<td width="9%" class="billfont" align="left"><?php print($hsn_code);?></td>
+									<td width="4%" class="billfont" align="left"><?php print($quantity);?></td>
+									<td width="32%" class="billfont" align="left"><?php print($description.",".$ptype);?></td>
+									<td width="7%" class="billfontbatch" align="left"><?php print($comp_id);?></td>
+									<td width="9.5%" class="billfontbatch" align="left"><?php print($batch_id);?></td>
+									<td width="5.5%" class="billfont" align="left"><?php print($Exp_month);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($mrp);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($sr);?></td>
+									<td width="3%" class="billfont" align="left"><?php print($gst_rate);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($amount_without_tax);?></td>
+									<td width="6.5%" class="billfont" align="left">&nbsp;</td>
+					  		       </tr>
+								   <?php
+									 if($L%10==0)
+									 {
+										?>
+									</table>
+									</td>
+								 </tr>
+  
+									<tr>
+									  <td  align="center" colspan="3"  class="billfontop">&nbsp;</td>
+									</tr>
+  
+									  <tr>
+									   <td  align="center" class="billfontop" valign=""><?php print("Continue..");?>/-</td>
+									  </tr> 
+								</table>
+			                      <?php
+											   $L=0;
+											  DispHead($billdt,$patient,$billno,$doctor);
+											  $firstloop=1;
+											  ?>
+											 <!-- </td>
+											</tr>-->
+											<?php
+										}
+				 // $i=$i-$rowcount;
+				                    }
+							if($i%10==0)
+							{
+							 //echo "i=".$i;
+							    $rowscountdup=($rowscount-($i));
+							}
+	   
+	                   }
+		         ?>
+				 
+				  <?php
+				  if($rowscountdup==10 &&  $firstloop!=1)
+				   { //echo "=10";
+				    
+						 $M=$M+1;
+				   ?>
+						   <tr height="15px">
+								    <!--<td width="5%" class="billfont" align="center"><?php print("hsncodes");?></td>
+									<td width="4%" class="billfont" align="left"><?php print($quantity);?></td>
+									<td width="35.5%" class="billfont" align="left"><?php print($description);?></td>
+									<td width="7%" class="billfont" align="left"><?php print($comp_id);?></td>
+									<td width="8.5%" class="billfont" align="left"><?php print($Exp_month);?></td>
+									<td width="9.5%" class="billfontbatch" align="left"><?php print($batch_id);?></td>
+									<td width="9.5%" class="billfont" align="left"><?php print($mrp);?></td>
+									<td width="8.5%" class="billfont" align="left"><?php print($rate);?></td>
+									<td width="11.5%" class="billfont" align="left"><?php print($amount);?></td>
+									<td width="6.5%" class="billfont" align="left">&nbsp;</td>-->
+									
+									<td width="9%" class="billfont" align="left"><?php print($hsn_code);?></td>
+									<td width="4%" class="billfont" align="left"><?php print($quantity);?></td>
+									<td width="32%" class="billfont" align="left"><?php print($description.",".$ptype);?></td>
+									<td width="7%" class="billfontbatch" align="left"><?php print($comp_id);?></td>
+									<td width="9.5%" class="billfontbatch" align="left"><?php print($batch_id);?></td>
+									<td width="5.5%" class="billfont" align="left"><?php print($Exp_month);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($mrp);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($sr);?></td>
+									<td width="3%" class="billfont" align="left"><?php print($gst_rate);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($amount_without_tax);?></td>
+									<td width="6.5%" class="billfont" align="left">&nbsp;</td>
+									
+					  		      </tr>
+				<?php
+					 if($M%10==0)
+					 {
+					 ?>
+					</table>
+					</td>
+				  </tr>
+				  
+				   <tr>
+				      <td width="7%" class="billfontbatch" align="left"><?php print("0% Amt: 0");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;<?php print("5% GST Amt:");print($total_amnt_fiv);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("12% Amt:");print($total_amnt_twlv);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("18% Amt:");print($total_amnt_eightn);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("28% Amt:");print($total_amnt_twntyegt);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("Taxable Amount: ");print($taxable_amount);?></td>
+				 </tr>
+				 
+				 <tr>
+				      <td width="7%" class="billfontbatch" align="left"><?php print("0% Amt: 0");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;<?php print("CGST 2.5%:");print($cgst_five);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("CGST 6%:");print($cgst_twlv);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("CGST 9%:");print($cgst_eightn);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("CGST 14%:");print($cgst_twntyeight);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp; &nbsp;&nbsp;<?php print("CGST: ");print($cgst);?></td>  
+				 </tr>
+				 
+				 
+				 <tr>
+				      <td width="7%" class="billfontbatch" align="left"><?php print("0% Amt: 0");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;<?php print("SGST 2.5%:");print($sgst_five);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("SGST 6%:");print($sgst_twlv);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("SGST 9%:");print($sgst_eightn);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;<?php print("SGST 14%:");print($sgst_twntyeight);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp; &nbsp;&nbsp;<?php print("SGST: ");print($sgst);?></td>  
+				 </tr>
+				 
+				  <tr>
+				      <td width="7%" class="billfontbatch" align="left">
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("Total Tax: ");print($tot_gst);?></td>  
+				 </tr>
+				 
+				 
+				  <tr>
+				      <td width="7%" class="billfontbatch" align="left">
+					 <?php print("Goods once sold will not be taken back E&OE (PTO)");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					   <?php print("Pharmacist: ");print($employ_name);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("Invoice Total: ");print($pay_amount);?></td>   
+				 </tr>
+  </table>
+				   <!--<tr>
+					<td  align="center" colspan="3"  class="billfontop">&nbsp;</td>
+				  </tr>
+  
+				     <!--<tr>
+				    <td align="center" colspan="3" class="billfontoptot" valign=""><?php print($employ_name); ?> &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+				   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;You Have Saved Rupees <?php print($save_rupees); ?>/- &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+				   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+				   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print($toatl_amt); ?></td>
+					
+				  </tr>-->
+				  
+				  
+				  
+				  
+				  
+				  
+				  
+				  
+				     <?php
+					  $M=0;
+					  }
+				   }
+				   ?>
+				
+				 <?php
+					  if($rowscountdup<10 &&  $firstloop!=1)
+					   {//echo "<10";
+						//echo "hiiii";
+							 //echo "no null=".$no_null=$rowscount_dup-10;  //2
+							 $null_values=10-$rowscountdup;  //8
+							 //echo "rowcount".$rowscount;
+							 $new_rowcount=$new_rowcount+1;  //1,2
+							  if($new_rowcount<=$rowscountdup)
+							  {
+								   ?>     
+				                  <tr height="15px">
+								    <!--<td width="5%" class="billfont" align="center"><?php print("hsncodes");?></td>
+									<td width="4%" class="billfont" align="left"><?php print($quantity);?></td>
+									<td width="35.5%" class="billfont" align="left"><?php print($description);?></td>
+									<td width="7%" class="billfont" align="left"><?php print($comp_id);?></td>
+									<td width="8.5%" class="billfont" align="left"><?php print($Exp_month);?></td>
+									<td width="9.5%" class="billfontbatch" align="left"><?php print($batch_id);?></td>
+									<td width="9.5%" class="billfont" align="left"><?php print($mrp);?></td>
+									<td width="8.5%" class="billfont" align="left"><?php print($rate);?></td>
+									<td width="11.5%" class="billfont" align="left"><?php print($amount);?></td>
+									<td width="6.5%" class="billfont" align="left">&nbsp;</td>-->
+									
+									<td width="9%" class="billfont" align="left"><?php print($hsn_code);?></td>
+									<td width="4%" class="billfont" align="left"><?php print($quantity);?></td>
+									<td width="32%" class="billfont" align="left"><?php print($description.",".$ptype);?></td>
+									<td width="7%" class="billfontbatch" align="left"><?php print($comp_id);?></td>
+									<td width="9.5%" class="billfontbatch" align="left"><?php print($batch_id);?></td>
+									<td width="5.5%" class="billfont" align="left"><?php print($Exp_month);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($mrp);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($sr);?></td>
+									<td width="3%" class="billfont" align="left"><?php print($gst_rate);?></td>
+									<td width="8%" class="billfont" align="left"><?php print($amount_without_tax);?></td>
+									<td width="6.5%" class="billfont" align="left">&nbsp;</td>
+									
+					  		      </tr>
+								 <?php
+								}
+								if($new_rowcount==$rowscountdup)
+								{
+									  for($k=0;$k<$null_values;$k++)
+									  {
+									  ?>
+									   <tr height="15px">
+									       <td width="9%" class="billfont"><div align="left">&nbsp;</div></td>
+										   <td width="4%" class="billfont"><div align="left">&nbsp;</div></td>
+										   <td width="32%" class="billfont"><div align="left">&nbsp;</div></td>
+										   <td width="7%" class="billfontbatch"><div align="center">&nbsp;</div></td>
+										   <td width="9.5%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="5.5%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="8%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="8%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="3%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="8%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="7%" class="billfont"><div align="center">&nbsp;</div></td>
+										   
+										   <!--<td width="5%" class="billfont"><div align="left">&nbsp;</div></td>
+										   <td width="36%" class="billfont"><div align="left">&nbsp;</div></td>
+										   <td width="7%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="7.5%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="9.5%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="9%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="8.5%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="11.5%" class="billfont"><div align="center">&nbsp;</div></td>
+										   <td width="7%" class="billfont"><div align="center">&nbsp;</div></td>-->
+										</tr>
+				                       <?php 
+									  }
+									  ?>
+							</table>
+					    </td>
+				     </tr>
+  
+				   <!-- <tr>
+					  <td  align="center" colspan="3"  class="billfontop">&nbsp;</td>
+				    </tr>
+  
+				  <tr>
+				    <td align="center" colspan="3" class="billfontoptot" valign=""><?php print($employ_name); ?> &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+				   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;You Have Saved Rupees <?php print($save_rupees); ?>/- &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+				   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+				   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print($toatl_amt); ?></td>
+					
+				  </tr>-->
+				  
+				 <tr>
+				      <td width="7%" class="billfontbatch" align="left"><?php print("0% Amt: 0");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;<?php print("5% GST Amt:");print($total_amnt_fiv);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("12% Amt:");print($total_amnt_twlv);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("18% Amt:");print($total_amnt_eightn);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("28% Amt:");print($total_amnt_twntyegt);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("Taxable Amount: ");print($taxable_amount);?></td>
+				 </tr>
+				 
+				 <tr>
+				      <td width="7%" class="billfontbatch" align="left"><?php print("0% Amt: 0");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;<?php print("CGST 2.5%:");print($cgst_five);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("CGST 6%:");print($cgst_twlv);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("CGST 9%:");print($cgst_eightn);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("CGST 14%:");print($cgst_twntyeight);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp; &nbsp;&nbsp;<?php print("CGST: ");print($cgst);?></td>  
+				 </tr>
+				 
+				 
+				 <tr>
+				      <td width="7%" class="billfontbatch" align="left"><?php print("0% Amt: 0");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;<?php print("SGST 2.5%:");print($sgst_five);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("SGST 6%:");print($sgst_twlv);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;<?php print("SGST 9%:");print($sgst_eightn);?> 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;<?php print("SGST 14%:");print($sgst_twntyeight);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp; &nbsp;&nbsp;<?php print("SGST: ");print($sgst);?></td>  
+				 </tr>
+				 
+				  <tr>
+				      <td width="7%" class="billfontbatch" align="left">
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("Total Tax: ");print($tot_gst);?></td>  
+				 </tr>
+				 
+				 
+				  <tr>
+				      <td width="7%" class="billfontbatch" align="left">
+					 <?php print("Goods once sold will not be taken back E&OE (PTO)");?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					   <?php print("Pharmacist: ");print($employ_name);?>
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php print("Invoice Total: ");print($pay_amount);?></td>   
+				 </tr>
+				
+				  
+				  
+				  
+				  <?php
+				  } 
+			}
+			?>
+			
+		
+			
+			
+			<?php			            
+			}
+				   ?>
+					
+			
+
+
+</body>
+</html>
+<?php
+echo  "<script type='text/javascript'>";
+//echo "window.print();";
+echo "</script>";
+?>
+<?php
+
+echo  "<script type='text/javascript'>";						 
+//echo "window.close();";
+//echo "window.onfocus=function(){ window.close();}";
+//echo "setTimeout(function () { window.close(); }, 100);";
+echo "</script>";
+?>

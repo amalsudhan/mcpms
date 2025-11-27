@@ -1,0 +1,741 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset='utf-8'>
+  <title>Load &amp; Save (Ajax) - Handsontable</title>
+
+  <!--
+  Loading Handsontable (full distribution that includes all dependencies apart from jQuery)
+  --><script src="../js/jquery2.js"></script>
+ <link data-jsfiddle="common" rel="stylesheet" media="screen" href="handgrid/dist/handsontable.css">
+  <link data-jsfiddle="common" rel="stylesheet" media="screen" href="handgrid/dist/pikaday/pikaday.css">
+ <script data-jsfiddle="common" src="handgrid/dist/pikaday/pikaday.js"></script>
+   <script data-jsfiddle="common" src="handgrid/dist/moment/moment.js"></script>
+  <script data-jsfiddle="common" src="handgrid/dist/zeroclipboard/ZeroClipboard.js"></script>
+ <script data-jsfiddle="common" src="handgrid/dist/numbro/numbro.js"></script>
+ <script data-jsfiddle="common" src="handgrid/dist/numbro/languages.js"></script>
+  <script data-jsfiddle="common" src="handgrid/dist/handsontable.js"></script>
+  <!--
+  Loading demo dependencies. They are used here only to enhance the examples on this page
+  -->
+  <!--<link rel="stylesheet" media="screen" href="handgrid/demo/css/samples.css"> -->
+ <script  data-jsfiddle="common" src="handgrid/demo/js/samples.js"></script>
+  <script src="handgrid/demo/js/highlight/highlight.pack.js"></script>
+  <link rel="stylesheet" media="screen" href="handgrid/demo/js/highlight/styles/github.css">
+  <link rel="stylesheet" href="handgrid/demo/css/font-awesome/css/font-awesome.min.css">
+
+  <!--
+  Facebook open graph. Don't copy this to your project :)
+  -->
+  <!--<meta property="og:title" content="Load &amp; Save (Ajax)">
+  <meta property="og:description"
+        content="Use the onChange callback to track changes made in the table. In the example below, $.ajax is used to load and save grid data.">
+  <meta property="og:url" content="http://handsontable.com/demo/ajax.html">
+  <meta property="og:image" content="http://handsontable.com/demo/image/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="409">
+  <meta property="og:image:height" content="164">
+  <link rel="canonical" href="http://handsontable.com/demo/ajax.html">-->
+
+  <!--
+  Google Analytics for GitHub Page. Don't copy this to your project :)
+  -->
+ 
+</head>
+
+<body>
+
+
+<div class="wrapper">
+  <div class="wrapper-row">
+    <div id="global-menu-clone">
+      <h1><a href="../index.html">Handsontable</a></h1>
+
+    </div>
+
+    <div id="container">
+      <div class="columnLayout">
+
+        <div class="rowLayout">
+          <div class="descLayout">
+            <div class="pad" data-jsfiddle="example1">
+           
+              <p>
+                <button name="load" id="load">Load</button>
+                <button name="save" id="save">Save</button>
+                <label><input type="checkbox" name="autosave" id="autosave" checked="checked" autocomplete="off"> Autosave</label>
+              </p>
+
+              <pre id="example1console" class="console">Click "Load" to load data from server</pre>
+
+              <div id="example1"></div>
+
+            </div>
+          </div>
+
+          <div class="codeLayout">
+            <div class="pad">
+              
+			  <script>
+			  
+			   function calculatedColumnRender(instance, td, row, col, prop, value, cellProperties) {
+        Handsontable.NumericCell.renderer.apply(this, arguments);
+        cellProperties.readOnly = true;
+
+        var pack_qty=0, qty=0,free_pack=0,replace_pack=0;;
+        pack_qty = instance.getDataAtCell(row, 5);
+        qty = instance.getDataAtCell(row, 6); 
+		free_pack = instance.getDataAtCell(row, 7); 
+		replace_pack = instance.getDataAtCell(row, 8); 
+		 if(!free_pack) free_pack=0;
+		 if(!replace_pack) replace_pack=0;
+		if(!qty) qty=0;
+		 tot_qty=0;
+		tot_qty=pack_qty * qty;
+		tot_qty=tot_qty+(pack_qty*free_pack);
+		tot_qty=tot_qty+(pack_qty*replace_pack);
+		 cellProperties.readOnly = false;
+		//alert(cmb_tax)
+		 td.innerHTML = tot_qty;
+		 
+       //  find_tot_tax(row);
+    }
+
+//2nd fun
+  function calculatedColumntaxRender(instance, td, row, col, prop, value, cellProperties) {
+        Handsontable.NumericCell.renderer.apply(this, arguments);
+        cellProperties.readOnly = true;
+
+       var pack_qty=0, qty=0,free=0;
+        pack_qty = instance.getDataAtCell(row, 5);
+		free = instance.getDataAtCell(row, 7); 
+		if(!free) free=0;
+		 qty = instance.getDataAtCell(row, 6); 
+		 if(!qty) qty=0;
+		var qtywithfree=(free*pack_qty)+(qty*pack_qty);
+		var qtywithoutfree=qtywithfree-(free*pack_qty);
+		
+		
+		var cmb_tax=document.getElementById("cmb_tax").value.trim();
+		var excise= instance.getDataAtCell(row, 12);
+			if(!excise) excise=0;
+			//var qtywithfree=instance.getDataAtCell(row, 9);
+			//var qtywithoutfree=qtywithfree-(free*pack_qty);
+			var mrp=supr=stax=tot_qty=crate=amount=0;
+			mrp=instance.getDataAtCell(row, 10);
+			if(!mrp)mrp=0;
+			 supr=instance.getDataAtCell(row, 11);
+			 if(!supr)supr=0;
+			 stax=instance.getDataAtCell(row, 13);
+			 if(!stax) stax=0;
+			 var disc=instance.getDataAtCell(row, 15);
+			if(!disc) disc=0;
+			
+			 
+			if(cmb_tax=="MRP")
+			{
+			  var taxval=document.getElementById("taxvalMrp").value;
+			   if(excise!=0 && disc=="")
+				{
+				newsupr=parseFloat(supr)+parseFloat(excise); 
+				}
+				else if(excise==0 &&  disc!="")
+				{
+				newsupr=parseFloat(supr)-parseFloat(disc); 
+				}
+				else if(excise!=0 &&  disc!="")
+				{
+				newsupr=parseFloat(supr)-parseFloat(excise)*parseFloat(disc)+parseFloat(excise); 
+				}
+				else 
+				{
+				newsupr=parseFloat(supr);
+				}
+				if(free==0)
+				{ 
+				tot_qty=mrp*(stax/100);
+				tot_qty=tot_qty/taxval;
+				}
+				else
+				{
+				
+				var taxval=document.getElementById("taxvalMrp").value;
+				
+				tot_qty=mrp*(stax/100);
+				
+				tot_qty=tot_qty/taxval;
+				//alert(qtywithfree)
+				tot_qty=(tot_qty*qtywithfree)+supr;
+				
+				tot_qty=tot_qty/qtywithoutfree;
+				}
+			}
+			else if(cmb_tax=="SR")
+			{
+				if(excise!=0 && disc==0)
+				{
+				newsupr=parseFloat(supr)+parseFloat(excise); 
+				}
+				else if(excise==0 &&  disc!=0)
+				{
+				newsupr=parseFloat(supr)-parseFloat(disc); 
+				}
+				else if(excise!=0 &&  disc!=0)
+				{
+				newsupr=parseFloat(supr)-parseFloat(excise)*parseFloat(disc)+parseFloat(excise); 
+				}
+				else 
+				{
+				newsupr=parseFloat(supr);
+				}
+				if(free==0)
+				{
+					var taxval=document.getElementById("taxvalSr").value;
+					tot_qty=supr*(stax/100);
+					tot_qty=tot_qty/taxval;
+					
+				}
+				else
+				{
+				var taxval=document.getElementById("taxvalSr").value;
+				tot_qty=supr*(stax/100);
+				tot_qty=tot_qty/taxval;
+				tot_qty=tot_qty*qtywithoutfree;
+				tot_qty=tot_qty/qtywithfree;
+				}
+				
+			}
+			// cellProperties.readOnly = false;
+			
+		//alert(cmb_tax)
+		//if(tot_qty)tot_qty=round(tot_qty,2);
+		 td.innerHTML = tot_qty.toFixed(2);
+		 
+       //  find_tot_tax(row);
+    }
+		  
+	//2nd fun
+  function calculatedColumncrate(instance, td, row, col, prop, value, cellProperties) {
+        Handsontable.NumericCell.renderer.apply(this, arguments);
+        cellProperties.readOnly = true;
+
+       var pack_qty=0, qty=0,free_pack=0,replace_pack=0;
+        pack_qty = instance.getDataAtCell(row, 5);
+		free = instance.getDataAtCell(row, 7); 
+		if(!free) free=0;
+		//var qtywithfree=instance.getDataAtCell(row, 9); 
+		 qty = instance.getDataAtCell(row, 6); 
+		 if(!qty) qty=0;
+		var qtywithfree=(free*pack_qty)+(qty*pack_qty);
+		
+		var qtywithoutfree=qtywithfree-(free*pack_qty);
+		
+		
+		var cmb_tax=document.getElementById("cmb_tax").value.trim();
+		var excise= instance.getDataAtCell(row, 12);
+			if(!excise) excise=0;
+			//var qtywithfree=instance.getDataAtCell(row, 9);
+			//var qtywithoutfree=qtywithfree-(free*pack_qty);
+			//var mrp=supr=stax=tot_qty=crate=amount=0;
+			mrp=instance.getDataAtCell(row, 10);
+			if(!mrp)mrp=0;
+			 supr=instance.getDataAtCell(row, 11);
+			 if(!supr)supr=0;
+			 stax=instance.getDataAtCell(row, 13);
+			 if(!stax) stax=0;
+			 var disc=instance.getDataAtCell(row, 15);
+			if(!disc) disc=0;
+			
+			 
+			if(cmb_tax=="MRP")
+			{
+			  var taxval=document.getElementById("taxvalMrp").value;
+			   if(excise!=0 && disc=="")
+				{
+				newsupr=parseFloat(supr)+parseFloat(excise); 
+				}
+				else if(excise==0 &&  disc!="")
+				{
+				newsupr=parseFloat(supr)-parseFloat(disc); 
+				}
+				else if(excise!=0 &&  disc!="")
+				{
+				newsupr=parseFloat(supr)-parseFloat(excise)*parseFloat(disc)+parseFloat(excise); 
+				}
+				else 
+				{
+				newsupr=parseFloat(supr);
+				}
+				if(free==0)
+				{ 
+				tot_qty=mrp*(stax/100);
+				tot_qty=tot_qty/taxval;
+				}
+				else
+				{
+				var taxval=document.getElementById("taxvalMrp").value;
+				tot_qty=mrp*(stax/100);
+				tot_qty=tot_qty/taxval;
+				tot_qty=tot_qty*qtywithfree+supr;
+				tot_qty=tot_qty/qtywithoutfree;
+				}
+			}
+			else if(cmb_tax=="SR")
+			{
+				if(excise!=0 && disc==0)
+				{
+				newsupr=parseFloat(supr)+parseFloat(excise); 
+				}
+				else if(excise==0 &&  disc!=0)
+				{
+				newsupr=parseFloat(supr)-parseFloat(disc); 
+				}
+				else if(excise!=0 &&  disc!=0)
+				{
+				newsupr=parseFloat(supr)-parseFloat(excise)*parseFloat(disc)+parseFloat(excise); 
+				}
+				else 
+				{
+				newsupr=parseFloat(supr);
+				}
+				if(free==0)
+				{
+					var taxval=document.getElementById("taxvalSr").value;
+					tot_qty=supr*(stax/100);
+					tot_qty=tot_qty/taxval;
+					
+				}
+				else
+				{
+				var taxval=document.getElementById("taxvalSr").value;
+				tot_qty=supr*(stax/100);
+				tot_qty=tot_qty/taxval;
+				tot_qty=tot_qty*qtywithoutfree;
+				tot_qty=tot_qty/qtywithfree;
+				}
+				
+			}
+			
+			//var ax=instance.getDataAtCell(row, 14);
+			//if(!ax)ax=0;
+			//alert(ax)
+			//var newsup=document.getElementById("txt_newsupr"+id).value;
+			crate=newsupr+tot_qty;
+			
+			//document.getElementById("txt_c_rate"+id).value=crate.toFixed(2);
+		//alert(cmb_tax) 
+		//cellProperties.readOnly = false;
+		 td.innerHTML = crate.toFixed(2);
+		 
+       //  find_tot_tax(row);
+    }
+	  function calculatedColumnamount(instance, td, row, col, prop, value, cellProperties) {
+        Handsontable.NumericCell.renderer.apply(this, arguments);
+        cellProperties.readOnly = true;
+		c_rate=qty=amt=free=pack_qty=0;
+		 pack_qty = instance.getDataAtCell(row, 5);
+		free = instance.getDataAtCell(row, 7); 
+		if(!free) free=0;
+		//var qtywithfree=instance.getDataAtCell(row, 9); 
+		 qty = instance.getDataAtCell(row, 6); 
+		 if(!qty) qty=0;
+		var totqty4amount=(qty*pack_qty);
+		if(!totqty4amount)totqty4amount=0;
+		//var grandtot=0;
+		////crate
+		//  var free_pack=0,replace_pack=0;
+     //   pack_qty = instance.getDataAtCell(row, 5);
+		//free = instance.getDataAtCell(row, 7); 
+		//if(!free) free=0;
+		//var qtywithfree=instance.getDataAtCell(row, 9); 
+		// qty = instance.getDataAtCell(row, 6); 
+		// if(!qty) qty=0;
+		var qtywithfree=(free*pack_qty)+(qty*pack_qty);
+		
+		var qtywithoutfree=qtywithfree-(free*pack_qty);
+		
+		
+		var cmb_tax=document.getElementById("cmb_tax").value.trim();
+		var excise= instance.getDataAtCell(row, 12);
+			if(!excise) excise=0;
+			
+			mrp=instance.getDataAtCell(row, 10);
+			if(!mrp)mrp=0;
+			 supr=instance.getDataAtCell(row, 11);
+			 if(!supr)supr=0;
+			 stax=instance.getDataAtCell(row, 13);
+			 if(!stax) stax=0;
+			 var disc=instance.getDataAtCell(row, 15);
+			if(!disc) disc=0;
+			
+			 
+			if(cmb_tax=="MRP")
+			{
+			  var taxval=document.getElementById("taxvalMrp").value;
+			   if(excise!=0 && disc=="")
+				{
+				newsupr=parseFloat(supr)+parseFloat(excise); 
+				}
+				else if(excise==0 &&  disc!="")
+				{
+				newsupr=parseFloat(supr)-parseFloat(disc); 
+				}
+				else if(excise!=0 &&  disc!="")
+				{
+				newsupr=parseFloat(supr)-parseFloat(excise)*parseFloat(disc)+parseFloat(excise); 
+				}
+				else 
+				{
+				newsupr=parseFloat(supr);
+				}
+				if(free==0)
+				{ 
+				tot_qty=mrp*(stax/100);
+				tot_qty=tot_qty/taxval;
+				}
+				else
+				{
+				var taxval=document.getElementById("taxvalMrp").value;
+				tot_qty=mrp*(stax/100);
+				tot_qty=tot_qty/taxval;
+				tot_qty=tot_qty*qtywithfree+supr;
+				tot_qty=tot_qty/qtywithoutfree;
+				}
+			}
+			else if(cmb_tax=="SR")
+			{
+				if(excise!=0 && disc==0)
+				{
+				newsupr=parseFloat(supr)+parseFloat(excise); 
+				}
+				else if(excise==0 &&  disc!=0)
+				{
+				newsupr=parseFloat(supr)-parseFloat(disc); 
+				}
+				else if(excise!=0 &&  disc!=0)
+				{
+				newsupr=parseFloat(supr)-parseFloat(excise)*parseFloat(disc)+parseFloat(excise); 
+				}
+				else 
+				{
+				newsupr=parseFloat(supr);
+				}
+				if(free==0)
+				{
+					var taxval=document.getElementById("taxvalSr").value;
+					tot_qty=supr*(stax/100);
+					tot_qty=tot_qty/taxval;
+					
+				}
+				else
+				{
+				var taxval=document.getElementById("taxvalSr").value;
+				tot_qty=supr*(stax/100);
+				tot_qty=tot_qty/taxval;
+				tot_qty=tot_qty*qtywithoutfree;
+				tot_qty=tot_qty/qtywithfree;
+				}
+				
+			}
+			
+			//var ax=instance.getDataAtCell(row, 14);
+			//if(!ax)ax=0;
+			//alert(ax)
+			//var newsup=document.getElementById("txt_newsupr"+id).value;
+			c_rate=newsupr+tot_qty;
+		/////////////
+		
+		
+		
+		//c_rate=3.24;
+		if(!c_rate) c_rate=0;
+		
+		amt=totqty4amount*c_rate;
+		//grandtot+=amt;
+		//document.getElementById("grndt").value=amt;
+		// td.className = '';
+		//  td.readOnly = false;
+		//cellProperties.visible = false;
+		// cellProperties.type = 'numeric';
+		// cellProperties.readOnly = false;
+		// cellProperties.disabled = false;
+		
+		 td.innerHTML = amt.toFixed(2);
+		 
+		 // cellProperties.editor=true;
+} 
+	</script>
+              <script data-jsfiddle="example1">
+                 var
+              $container = $("#example1"),
+              $console = $("#exampleConsole"),
+			
+              $parent = $container.parent(),
+              autosaveNotification,
+              hot;
+
+            hot = new Handsontable($container[0], {
+                  startRows: 1,
+                  startCols: 19,
+                  rowHeaders: true,
+				   manualColumnResize: true,
+              manualRowResize: false,
+                  colHeaders: ['Product', 'Type', 'Mfgr','Batch','Expiry','Pack','Quantity','Free','Replace','Total','MRP','Supplier Rate','Ex','Service Tax','Tax Amount','Discount','CRate','Selling Rate','Amount'],
+				columns: [
+                { 
+				
+				
+				
+				type: 'autocomplete',
+		 		source: function (query, process) {
+		
+				 $.ajax({
+		
+		
+		// var supid=document.frm.supplier.value;
+            //url: 'php/cars.php', // commented out because our website is hosted as a set of static pages
+          //  url: 'handgrid/demo/json/autocomplete.json',
+		   //url: 'handgrid/demo/php/cars.php',
+		   url: 'supauto.php?order_index=' + $('#order_index').val(),
+		   minLength: 1,
+            dataType: 'json',
+            data: {
+              query: query,
+            },
+			
+            success: function (response) {
+			
+			//var dataarray=response.data;
+			//var reslt=dataarray;
+			//alert(dataarray);
+			//alert ( reslt.split(' ') );
+			//var txt_type=resArray[0];
+			//alert(txt_type);
+			//var datasarray = dataArray.split(',');
+			//alert("hii");
+
+  //var reslt=res;
+				   //var resArray=reslt.split(',');
+				   //var txt_type=resArray[0];
+			//var data_parsed = JSON.parse(data_array);
+
+			//var json = JSON.stringify(data_array);
+			//alert(json);
+			//var respArray=res.data;
+			//alert(respArray);
+			//var respStr=JSON.parse(respArray);
+			//alert(respStr)
+			//var respStr=response.split('|**|');
+			
+			//alert(respStr[0])
+			//var descript=respStr[0];
+			//alert(respStr[0])
+			//var produindex=respStr[1];
+             console.log("response", response);
+           // JSON.parse takes string as a argument
+             process(response.data);
+			
+			//alert(response.data)
+
+            }
+			
+			///////////
+			
+			
+          });//ajax end
+		  
+		
+		  ////////////
+		 } 
+		
+		  },{data: 'product',type: 'text'},{data: 'type'},
+				{data: 'mfr'},
+				{type: 'date', dateFormat: 'MM-YY'},
+                {data: 'packcol',type: 'numeric',  format: '0'},//pack
+                {data: 'qtycol',type: 'numeric',  format: '0'},//qty
+				{data: 'frcol',type: 'numeric',  format: '0'},//free
+				{data: 'repcol',type: 'numeric',  format: '0'},//repalce
+                {data: 'totcol',type:{ renderer: calculatedColumnRender },  format: '0'},//total
+                {data: 'mrpcol',type: 'numeric',  format: '0.00'},
+				{data: 'srcol',type: 'numeric',  format: '0.00'},
+				{data: 'excol',type: 'numeric',  format: '0.00'},
+                {data: 'stcol',type: 'numeric',  format: '0.00'},
+				 {data: 'tmcol',type:{ renderer: calculatedColumnRender },  format: '0.0'},
+				 {data: 'discol',type: 'numeric',  format: '0.00'},
+				{data: 'ratecol',type:{ renderer: calculatedColumnRender },  format: '0.00'},
+				{data: 'selRatelcol',type: 'numeric',  format: '0.00'},
+				{data: 'amountcol',type:{ renderer: calculatedColumnRender },  format: '0.00'}
+               //calculatedColumntax
+				 ], 
+                  minSpareRows: 1,
+                  contextMenu: true,
+                  afterChange: function (change, source) {
+                  /*  if (source === 'loadData') {
+                      return; //don't save this change
+                    }*/
+                    if (!autosave.checked) {
+                      return;
+                    }
+                    clearTimeout(autosaveNotification);
+                    ajax('json/save.json', 'GET', JSON.stringify({data: change}), function (data) {
+                      exampleConsole.innerText  = 'Autosaved (' + change.length + ' ' + 'cell' + (change.length > 1 ? 's' : '') + ')';
+                      autosaveNotification = setTimeout(function() {
+                        exampleConsole.innerText ='Changes will be autosaved';
+                      }, 1000);
+                    });
+                  }
+                });
+
+                Handsontable.Dom.addEvent(load, 'click', function() {
+				
+                  ajax('json/load1.php', 'GET', '', function(res) {
+				
+				  var data = JSON.parse(res.response);
+ alert("biji"+data.cars);
+ 
+                   // hot.loadData(data.data);
+                    //exampleConsole.innerText = 'Data loyrytyaded'data.cars.length;
+                    for (var i = 0; i<data.cars.length; i++) {
+					
+					//var pindex=data.cars[i][0];
+						//var j=1;
+						//var pindex=res.cars[i][0];
+						
+						var prdctdesc=data.cars[i][1];
+						alert(prdctdesc);
+						//
+						
+						var prdcttyp=data.cars[i][2];
+						var mfgr=data.cars[i][3];
+						var batch=data.cars[i][4];
+						var expry=data.cars[i][5];
+						var pack=data.cars[i][6];
+						var Qnty=data.cars[i][7];
+						var free=data.cars[i][8];
+						var rplc=data.cars[i][9];
+						//alert(res.cars[i][19]);
+						var tot=data.cars[i][18];
+						var mrp=data.cars[i][10];
+						var supate=data.cars[i][11];
+						var ex=data.cars[i][12];
+						var st=data.cars[i][13];
+						var taxamnt=data.cars[i][14];
+						var disc=data.cars[i][15];
+						var crte=data.cars[i][16];
+						var sr=data.cars[i][17];
+						
+						
+						hot.setDataAtCell(i, 0, prdctdesc);
+						hot.setDataAtCell(i, 1, prdcttyp);
+						hot.setDataAtCell(i, 2, mfgr);
+						hot.setDataAtCell(i, 3, batch);
+						hot.setDataAtCell(i, 4, expry);
+						hot.setDataAtCell(i, 5, pack);
+						hot.setDataAtCell(i, 6, Qnty);
+						hot.setDataAtCell(i, 7, free);
+						hot.setDataAtCell(i, 8, rplc);
+						hot.setDataAtCell(i, 10, mrp);
+						hot.setDataAtCell(i, 11, supate);
+						hot.setDataAtCell(i, 12, ex);
+						hot.setDataAtCell(i, 13, st);
+						//hot.setDataAtCell(i, 14, taxamnt)
+						hot.setDataAtCell(i, 15, disc);
+						//hot.setDataAtCell(i, 16, crte);
+						hot.setDataAtCell(i, 17, sr);
+						//hot.setDataAtCell(i, 18, 10);
+						//hot.setDataAtCell(i, 18, taxamnt)
+						//hot.setDataAtCell(i, 9, tot);
+						
+						// $('#example').handsontable(
+													// $('#example1').handsontable('setDataAtCell', 0, 0, 'new value'  
+						//hot.alter('remove_row', 1);
+						//var rowcount=hot.countRows();
+						//alert(rowcount);
+						//hot.colHeaders: ['Product', 'Type', 'Mfgr','Batch','Expiry','Pack','Quantity','Free','Replace','Total','MRP','Supplier Rate','Ex','Service Tax','Tax Amount','Discount','CRate','Selling Rate','Amount'];
+						
+						/*hot.setDataAtCell(0, 1, 'Product');
+						hot.setDataAtCell(0, 2, 'Type');
+						hot.setDataAtCell(0, 3, 'Mfgr');
+						hot.setDataAtCell(0, 4, 'Batch');
+						hot.setDataAtCell(0, 5, 'Expiry');
+						hot.setDataAtCell(0, 6, 'Pack');
+						hot.setDataAtCell(0, 7, 'Quantity');
+						hot.setDataAtCell(0, 8, 'Free');
+						hot.setDataAtCell(0, 9, 'Replace');
+						hot.setDataAtCell(0, 10, 'Total');
+						hot.setDataAtCell(0, 11, 'MRP');
+						hot.setDataAtCell(0, 12, 'Supplier Rate');
+						hot.setDataAtCell(0, 13, 'Ex');
+						hot.setDataAtCell(0, 14, 'Service Tax');
+						hot.setDataAtCell(0, 15, 'Tax Amount');
+						hot.setDataAtCell(0, 16, 'Discount');
+						hot.setDataAtCell(0, 17, 'CRate');
+						hot.setDataAtCell(0, 18, 'Selling Rate');
+						hot.setDataAtCell(0, 19, 'Amount');
+						hot.setDataAtCell(i+1, 0, i+1);
+						hot.setDataAtCell(i, 0, prdctdesc);
+						hot.setDataAtCell(i, 1, prdcttyp);
+						hot.setDataAtCell(i, 2, mfgr);
+						hot.setDataAtCell(i, 3, batch);
+						hot.setDataAtCell(i, 4, expry);
+						hot.setDataAtCell(i, 5, pack);
+						hot.setDataAtCell(i, 6, Qnty);
+						hot.setDataAtCell(i, 7, free);
+						hot.setDataAtCell(i, 8, rplc);
+						//var tot=calculatedColumnRender();
+						hot.setDataAtCell(i, 9, tot);
+						hot.setDataAtCell(i, 10, mrp);
+						hot.setDataAtCell(i, 11, supate);
+						hot.setDataAtCell(i, 12, ex);
+						
+						hot.setDataAtCell(i, 13, st);
+						//hot.setDataAtCell(i+1, 15, taxamnt);
+						hot.setDataAtCell(i, 15, disc);
+						
+						hot.setDataAtCell(i, 16, crte);
+						hot.setDataAtCell(i, 17, sr);
+						hot.setDataAtCell(i, 18, taxamnt);  
+                  /*  exampleConsole.innerText = 'Data loaded';*/
+					}
+                  });
+                });
+
+                Handsontable.Dom.addEvent(save, 'click', function() {
+                  // save all cell's data
+                  ajax('json/save.json', 'GET', JSON.stringify({data: hot.getData()}), function (res) {
+                    var response = JSON.parse(res.response);
+
+                    if (response.result === 'ok') {
+                      exampleConsole.innerText = 'Data saved';
+                    }
+                    else {
+                      exampleConsole.innerText = 'Save error';
+                    }
+                  });
+                });
+
+                Handsontable.Dom.addEvent(autosave, 'click', function() {
+                  if (autosave.checked) {
+                    exampleConsole.innerText = 'Changes will be autosaved';
+                  }
+                  else {
+                    exampleConsole.innerText ='Changes will not be autosaved';
+                  }
+                });
+              </script>
+            </div>
+          </div>
+        </div>
+
+       
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<div id="outside-links-wrapper"></div>
+
+</body>
+</html>

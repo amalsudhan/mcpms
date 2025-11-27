@@ -1,0 +1,1064 @@
+<?php
+	if(!isset($_SESSION))  session_start();
+	include("../Functions/commonfns.php");
+	include("../js/snccjsfns.js");
+	include("../System/headermaster.php");
+	include("../Accounts/mcpmscheque.js");
+	
+	
+	$conn=dbconnect();
+	$curnt_date=date('d/m/Y');
+	$cur_userid=getCurUserId();
+	
+		//To get next employee id 
+	function getnextrefid($conn)
+	{
+	
+	$counter_id=getAfield($conn,"refno","accounts.cheque_d","order by to_number(refno,'9999999999999999999999999') desc limit 1");
+	$id=explode("/", $counter_id);
+	$nxtid=$id[1]+1;
+	$nxt_isu_id='PAY/'.$nxtid;
+	return($nxt_isu_id);
+	}
+	
+	$nextid=getnextrefid($conn);
+
+	
+	
+if($_SERVER["REQUEST_METHOD"]=="POST")
+{
+		$beg_wrk="BEGIN WORK";
+		$ret_wrk="ROLLBACK WORK";
+		$com_wrk="COMMIT WORK";
+		
+		
+		$invoice_index=isset($_POST["txt_invoice_index"]) && $_POST["txt_invoice_index"] ? test_input($_POST["txt_invoice_index"]) : '0';
+		$invoiceno=isset($_POST["txt_invoice_no"]) && $_POST["txt_invoice_no"] ? test_input($_POST["txt_invoice_no"]) : '0';
+		$invoice_date= isset($_POST["txt_inv_date"]) && $_POST["txt_inv_date"] ?getdbdate( test_input($_POST["txt_inv_date"])) : '0';
+		$lrno=isset($_POST["txt_lr"]) && $_POST["txt_lr"] ? test_input($_POST["txt_lr"]) : '0';
+		$despatchedby=isset($_POST["txt_despatch"]) && $_POST["txt_despatch"] ? test_input($_POST["txt_despatch"]) : '0';
+		$amount=isset($_POST["txt_grand_tot_amt"]) && $_POST["txt_grand_tot_amt"] ? test_input($_POST["txt_grand_tot_amt"]) : '0';
+		$supplier=isset($_POST["supplier"]) && $_POST["supplier"] ? test_input($_POST["supplier"]) : '0';
+		$rec_date=isset($_POST["txt_rcvd_date"]) && $_POST["txt_rcvd_date"] ? getdbdate(test_input($_POST["txt_rcvd_date"])) : '0';
+		$adj_amount=isset($_POST["txt_adj_amt"]) && $_POST["txt_adj_amt"] ? test_input($_POST["txt_adj_amt"]) : '0';
+		$remarks=isset($_POST["txt_remarks"]) && $_POST["txt_remarks"] ? test_input($_POST["txt_remarks"]) : '0';
+		//$chqstatus=""; 
+		$taxon=isset($_POST["cmb_tax"]) && $_POST["cmb_tax"] ? test_input($_POST["cmb_tax"]) : '0';
+		$userid=$cur_userid;
+		$error=0;
+		$stock_checked=isset($_POST["stck_chckr"]) && $_POST["stck_chckr"] ? test_input($_POST["stck_chckr"]) : '0';
+		pg_query($conn,$beg_wrk);
+		if(isset($_POST['butn_save']) && $_POST['butn_save']=="Save"   )
+		{
+				//echo $invoice_date;
+				//if($invoiceno && $invoice_date && $lrno && $amount && $supplier && $rec_date && $taxon  && $stock_checked)
+				if($invoiceno && $invoice_date && $amount && $supplier && $rec_date && $taxon  && $stock_checked)
+				{
+						$sup_index=getAfield($conn,"sup_index","parameter.supplier_m","where sup_id='$supplier'");
+						
+						$app_status=1;
+						$fields=" invoiceno, invoice_date,
+						lrno, despatchedby, amount, sup_index, supplier, rec_date, 
+						adj_amount, remarks, taxon, userid,app_status,stock_checked";
+						$values="'$invoiceno', '$invoice_date', 
+						'$lrno', '$despatchedby', '$amount', $sup_index, '$supplier', '$rec_date', 
+						'$adj_amount', '$remarks', '$taxon', '$userid','$app_status','$stock_checked'";
+						$msg_main=InsertQry($conn,"godown.purchase_invoice_m",$fields,$values);
+						if($msg_main)
+						{
+
+								$invoice_index=getAfield($conn,"invoice_index","godown.purchase_invoice_m","where invoiceno='$invoiceno'");
+								$product_num=isset($_POST["product_num"]) && $_POST["product_num"] ? $_POST["product_num"]: '';
+								$numrow=array();
+								$numrow=explode('~',$product_num);
+								$numrow[0]=1;
+								//$rowcnt=count($numrow);
+								for($d=0; $d<count($numrow); $d++)
+								{
+										$rowid=$numrow[$d];
+										$product_index1=isset($_POST["txt_prod_code".$rowid]) && $_POST["txt_prod_code".$rowid] ? test_input($_POST["txt_prod_code".$rowid]) : '0';
+										$prod_arr=explode('-',$product_index1);
+										$product_index=$prod_arr[1];
+										$prod_arr1=explode('/',$product_index1);
+										$order_index=$prod_arr1[1];
+										//$order_index=$prod_arr[1];
+										//$order_index=isset($_POST["order_index".$rowid]) && $_POST["order_index".$rowid] ? test_input($_POST["order_index".$rowid]) : '0'; //print("Order".$order_index);
+										$batch_id=isset($_POST["txt_batch".$rowid]) && $_POST["txt_batch".$rowid] ? test_input($_POST["txt_batch".$rowid]) : '0';
+										$expiry_date=isset($_POST["txt_exp_date".$rowid]) && $_POST["txt_exp_date".$rowid] ? getdbexpiry(test_input($_POST["txt_exp_date".$rowid])) : 'NULL';
+										//echo $expiry_date;
+										if($expiry_date!="NULL")
+										$expiry_date="'".$expiry_date."'";
+										$pack=isset($_POST["txt_pack".$rowid]) && $_POST["txt_pack".$rowid] ? test_input($_POST["txt_pack".$rowid]) : '0';
+										$qty=isset($_POST["txt_qty".$rowid]) && $_POST["txt_qty".$rowid] ? test_input($_POST["txt_qty".$rowid]) : '0';
+										$free=isset($_POST["txt_free_pack".$rowid]) && $_POST["txt_free_pack".$rowid] ? test_input($_POST["txt_free_pack".$rowid]) : '0';
+										$replaced=isset($_POST["txt_replace".$rowid]) && $_POST["txt_replace".$rowid] ? test_input($_POST["txt_replace".$rowid]) : '0';
+										$mrp=isset($_POST["txt_mrp".$rowid]) && $_POST["txt_mrp".$rowid] ? test_input($_POST["txt_mrp".$rowid]) : '0';
+										$cr=isset($_POST["txt_c_rate".$rowid]) && $_POST["txt_c_rate".$rowid] ? test_input($_POST["txt_c_rate".$rowid]) : '0';
+										$sr=isset($_POST["txt_sr".$rowid]) && $_POST["txt_sr".$rowid] ? test_input($_POST["txt_sr".$rowid]) : '0';
+										$amount=isset($_POST["txt_amt".$rowid]) && $_POST["txt_amt".$rowid] ? test_input($_POST["txt_amt".$rowid]) : '0';
+										$er=isset($_POST["txt_ex".$rowid]) && $_POST["txt_ex".$rowid] ? test_input($_POST["txt_ex".$rowid]) : '0';
+										$st=isset($_POST["txt_stax".$rowid]) && $_POST["txt_stax".$rowid] ? test_input($_POST["txt_stax".$rowid]) : '0';
+										$discount=isset($_POST["txt_disc".$rowid]) && $_POST["txt_disc".$rowid] ? test_input($_POST["txt_disc".$rowid]) : '0';
+										$supplier_rate=isset($_POST["txt_supr".$rowid]) && $_POST["txt_supr".$rowid] ? test_input($_POST["txt_supr".$rowid]) : '0';
+										$cost_value=$amount;
+										$listorder=0;
+										$tot_quantity=$qty+$free+$replaced;
+										$tot_quantity=$pack*$tot_quantity;
+										$product_id=getAfield($conn,"product_id","parameter.product_m","where product_index='$product_index'");
+										$orderno=getAfield($conn,"order_id","godown.godown_order_m","where order_index='$order_index'"); 
+										$fields2=" invoice_index, invoiceno, product_index, product_id, 
+										batch_id, expiry_date, pack, qty, free, replaced, mrp, cr, sr, 
+										amount, er, st, discount, supplier_rate, order_index, orderno, 
+										cost_value, listorder";
+										$values2=" $invoice_index, '$invoiceno', $product_index, '$product_id', 
+										'$batch_id', $expiry_date , '$pack', '$qty', '$free', '$replaced', '$mrp', '$cr', '$sr', 
+										'$amount', '$er', '$st', '$discount', '$supplier_rate', '$order_index', '$orderno', 
+										'$cost_value', '$listorder'";
+										
+										if($product_index && $order_index && $batch_id && $pack && $qty && $mrp && $amount && $sr <= $mrp && $sr >= $cr )
+										{
+												//$product_id=getAfield($conn,"product_id","parameter.product_m","where product_index='$product_index'");
+												//$orderno=getAfield($conn,"order_id","godown.godown_order_m","where order_index='$order_index'"); 
+												
+												$msg_dep=InsertQry($conn,"godown.purchase_invoice_d",$fields2,$values2);
+												if($msg_dep)
+												{
+														$error=0;
+												}
+												else
+												{
+														$error=1;
+														pg_query($conn,$ret_wrk);
+														break;
+												}
+										}
+								}
+
+						}
+						else
+						{
+								pg_query($conn,$ret_wrk);
+								$error=1;
+						}
+						if($error==0)
+						{
+								pg_query($conn,$com_wrk);
+								$dis_msg="Purchase Invoice details saved successfully";
+						}
+						else
+						{
+								$dis_msg="Operation Failed.";
+						}
+				}
+				else
+				{
+						pg_query($conn,$ret_wrk);
+						$dis_msg="Please correctly insert  all mandatory fields";
+				}
+				
+		}
+		else if($_POST['butn_save']=="Update"  || $_POST['btn_approve']=="Approve"  )
+		{
+				//if($invoice_index &&  $invoice_date && $lrno && $amount && $supplier && $rec_date && $taxon )
+				if($invoice_index &&  $invoice_date && $amount && $supplier && $rec_date && $taxon )
+				{
+						$sup_index=getAfield($conn,"sup_index","parameter.supplier_m","where sup_id='$supplier'");
+						if($_POST['btn_approve']=="Approve")
+						{
+							$app_status=3;
+							$approve_date= date("Y-m-d H:i:s");
+							$FieldValList=" invoice_date='$invoice_date',
+						lrno='$lrno', despatchedby='$despatchedby', amount='$amount', 
+						sup_index='$sup_index', supplier='$supplier',
+						rec_date='$rec_date', adj_amount='$adj_amount', remarks='$remarks',
+						taxon='$taxon',app_status='$app_status',stock_checked='$stock_checked',
+						approve_user='$userid',approve_date='$approve_date'";
+						
+						}
+						else
+						{
+						$app_status=2;
+						$FieldValList=" invoice_date='$invoice_date',
+						lrno='$lrno', despatchedby='$despatchedby', amount='$amount', 
+						sup_index='$sup_index', supplier='$supplier',
+						rec_date='$rec_date', adj_amount='$adj_amount', remarks='$remarks',
+						taxon='$taxon',app_status='$app_status',stock_checked='$stock_checked'";
+						}
+						$msg_main=UpdateQry($conn,"godown.purchase_invoice_m",$FieldValList,"WHERE invoice_index='$invoice_index'");
+						if($msg_main)
+						{
+						
+								$delete_dep=DeleteQry($conn,"godown.purchase_invoice_d","where invoice_index='$invoice_index'");
+								$product_num=isset($_POST["product_num"]) && $_POST["product_num"] ? $_POST["product_num"]: ''; 
+								$numrow=array(); 
+								$numrow=explode('~',$product_num);
+								$numrow[0]=1;
+								//$rowcnt=count($numrow);
+								for($d=0; $d<count($numrow); $d++)
+								{
+										$rowid=$numrow[$d];
+										
+										$product_index1=isset($_POST["txt_prod_code".$rowid]) && $_POST["txt_prod_code".$rowid] ? test_input($_POST["txt_prod_code".$rowid]) : '0'; 
+										$prod_arr=explode(',',$product_index1);
+										$product_index=$prod_arr[0];
+										$order_index=$prod_arr[1]; 
+										//$order_index=isset($_POST["order_index".$rowid]) && $_POST["order_index".$rowid] ? test_input($_POST["order_index".$rowid]) : '0'; 
+										$product_id=getAfield($conn,"product_id","parameter.product_m","where product_index='$product_index'");
+										$orderno=getAfield($conn,"order_id","godown.godown_order_m","where order_index='$order_index'");
+										$batch_id=isset($_POST["txt_batch".$rowid]) && $_POST["txt_batch".$rowid] ? test_input($_POST["txt_batch".$rowid]) : '0';
+										$expiry_date=isset($_POST["txt_exp_date".$rowid]) && $_POST["txt_exp_date".$rowid] ? getdbexpiry(test_input($_POST["txt_exp_date".$rowid])) : '0';
+										if($expiry_date!="NULL")
+										$expiry_date=" ' ".$expiry_date." ' ";
+										$pack=isset($_POST["txt_pack".$rowid]) && $_POST["txt_pack".$rowid] ? test_input($_POST["txt_pack".$rowid]) : '0';
+										$qty=isset($_POST["txt_qty".$rowid]) && $_POST["txt_qty".$rowid] ? test_input($_POST["txt_qty".$rowid]) : '0';
+										$free=isset($_POST["txt_free_pack".$rowid]) && $_POST["txt_free_pack".$rowid] ? test_input($_POST["txt_free_pack".$rowid]) : '0';
+										$replaced=isset($_POST["txt_replace".$rowid]) && $_POST["txt_replace".$rowid] ? test_input($_POST["txt_replace".$rowid]) : '0';
+										$mrp=isset($_POST["txt_mrp".$rowid]) && $_POST["txt_mrp".$rowid] ? test_input($_POST["txt_mrp".$rowid]) : '0';
+										$cr=isset($_POST["txt_c_rate".$rowid]) && $_POST["txt_c_rate".$rowid] ? test_input($_POST["txt_c_rate".$rowid]) : '0';
+										$sr=isset($_POST["txt_sr".$rowid]) && $_POST["txt_sr".$rowid] ? test_input($_POST["txt_sr".$rowid]) : '0';
+										$amount=isset($_POST["txt_amt".$rowid]) && $_POST["txt_amt".$rowid] ? test_input($_POST["txt_amt".$rowid]) : '0';
+										$er=isset($_POST["txt_ex".$rowid]) && $_POST["txt_ex".$rowid] ? test_input($_POST["txt_ex".$rowid]) : '0';
+										$st=isset($_POST["txt_stax".$rowid]) && $_POST["txt_stax".$rowid] ? test_input($_POST["txt_stax".$rowid]) : '0';
+										$discount=isset($_POST["txt_disc".$rowid]) && $_POST["txt_disc".$rowid] ? test_input($_POST["txt_disc".$rowid]) : '0';
+										$supplier_rate=isset($_POST["txt_supr".$rowid]) && $_POST["txt_supr".$rowid] ? test_input($_POST["txt_supr".$rowid]) : '0';
+										$cost_value=$amount;
+										$listorder=0;
+										$tot_quantity=$qty+$free+$replaced;
+										$tot_quantity=$pack*$tot_quantity;
+										$fields2=" invoice_index, invoiceno, product_index, product_id, 
+										batch_id, expiry_date, pack, qty, free, replaced, mrp, cr, sr, 
+										amount, er, st, discount, supplier_rate, order_index, orderno, 
+										cost_value, listorder";
+										$values2=" $invoice_index, '$invoiceno', $product_index, '$product_id', 
+										'$batch_id', $expiry_date, '$pack', '$qty', '$free', '$replaced', '$mrp', '$cr', '$sr', 
+										'$amount', '$er', '$st', '$discount', '$supplier_rate', '$order_index', '$orderno', 
+										'$cost_value', '$listorder'";
+										if($product_index && $order_index && $batch_id && $pack && $qty && $mrp && $amount && $sr <= $mrp && $sr >= $cr )
+										{
+												$msg_dep=InsertQry($conn,"godown.purchase_invoice_d",$fields2,$values2);
+												if($msg_dep && isset($_POST['btn_approve']) && $_POST['btn_approve']=="Approve")
+												{
+														////////////////////////////stock Updation  //////////////////
+														$stock_row_exst=pg_query($conn,"SELECT stock_godown_m_index FROM 
+															godown.stock_godown_m WHERE
+															product_index='$product_index' and batch_id='$batch_id' and sel_price='$sr' ");
+														if(pg_num_rows($stock_row_exst))
+														{
+																if($stock_row=pg_fetch_object($stock_row_exst))
+																{
+																		$stock_godown_m_index=$stock_row->stock_godown_m_index;
+																		
+																		$stock_field_val=" expiry_date= $expiry_date , tot_quantity=(tot_quantity+'$tot_quantity'), quantity=(quantity+'$tot_quantity'), 
+																	   cr='$cr', mrp='$mrp',  packet='$pack',userid='$userid' ";
+																		$stock_upd=UpdateQry($conn,"godown.stock_godown_m",$stock_field_val,"WHERE stock_godown_m_index='$stock_godown_m_index'");
+																		if($stock_upd)
+																		$error=0;
+																		else
+																		{
+																				$error=1;
+																				pg_query($conn,$ret_wrk);
+																				break;
+																		}
+																}
+														}
+														else
+														{
+																$stock_fields=" product_index, product_id, batch_id, expiry_date, 
+																tot_quantity, quantity, sel_price, cr, mrp, packet, userid";
+																$stock_values=" '$product_index', '$product_id', '$batch_id', $expiry_date, 
+																'$tot_quantity', '$tot_quantity', '$sr', '$cr', '$mrp', '$pack', '$userid'";
+																$stock_ins=InsertQry($conn,"godown.stock_godown_m",$stock_fields,$stock_values);
+																if($stock_ins)
+																$error=0;
+																else
+																{
+																		$error=1;
+																		pg_query($conn,$ret_wrk);
+																		break;
+																}
+														}
+														
+														
+												
+												}
+												else if($msg_dep && isset($_POST['butn_save']) && $_POST['butn_save']=="Update")
+												{
+														$error=0;
+												}
+												else
+												{
+														$error=1;
+														pg_query($conn,$ret_wrk);
+														break;
+												}
+										}
+								}
+						}
+						else
+						{
+								$error=1;
+								pg_query($conn,$ret_wrk);
+						}
+						
+						
+						if($error==0 && isset($_POST['butn_save']) )
+						{
+								pg_query($conn,$com_wrk);
+								$dis_msg="Purchase Invoice details Updated successfully";
+						}
+						else if($error==0 && isset($_POST['btn_approve']) )
+						{
+								$distn_order = pg_query($conn,"select distinct (order_index) from godown.purchase_invoice_d where invoice_index = '$invoice_index'" ); 
+								while($row_order=pg_fetch_object($distn_order))
+								{
+										$order_index=$row_order->order_index;
+										$ordered_prod = pg_query($conn, "select product_index, quantity from godown.godown_order_d where order_index  ='$order_index' ");
+										while($prod_row = pg_fetch_object($ordered_prod))
+										{
+												$product_index=$prod_row->product_index;
+												$quantity = $prod_row->quantity;
+												
+												$received_prod = pg_query($conn, " select pack as pack_qty ,qty,free,replaced from godown.purchase_invoice_d where order_index = ' $order_index ' and product_index = $product_index and invoice_index = $invoice_index ");
+												
+														if($prod_recei = pg_fetch_object ($received_prod) )
+														{
+																$pack = $prod_recei->pack_qty; 
+																$qty = $prod_recei-> qty; 
+																$free = $prod_recei -> free; 
+																$replaced = $prod_recei ->replaced; 
+																
+																$tot_receive_qty=$qty+$free+$replaced; 
+																$tot_receive_qty=$tot_receive_qty * $pack; 
+																
+																if($tot_receive_qty >= $quantity) ///////////////////////////// if($tot_receive_qty >= $quantity) //////////////edited by mm
+																{
+																		$order_stat=UpdateQry($conn,"godown.godown_order_m","status='Delivered'","WHERE order_index='$order_index'"); 
+																		if($order_stat)
+																		$error=0;
+																		else
+																		{
+																				$error=1;
+																				pg_query($conn,$ret_wrk);
+																		}
+																}
+																
+														}
+												
+										}
+								}
+								if($error==0)
+								{
+										pg_query($conn,$com_wrk);
+										$dis_msg="Purchase Invoice details Approved successfully";
+								}
+								else
+								{
+										pg_query($conn,$ret_wrk);
+										$dis_msg="Operation Failed";
+								}
+						}
+						else
+						{
+								$dis_msg="Operation Failed.";
+						}
+				}
+				else
+				{
+						pg_query($conn,$ret_wrk);
+						$dis_msg="Please correctly input all mandaratory fields";
+				}
+		}
+		
+		if($dis_msg )
+		{
+				msgalert($dis_msg);
+		}
+		
+		
+}
+?>
+<html>
+<link rel="stylesheet" href="../css/jquery.css">
+<link type="text/css" rel="stylesheet" href="../css/extstyle.css">
+<link rel="stylesheet" type="text/css" href="../DataTables/media/css/jquery.dataTables.min.css">
+<link rel="stylesheet" type="text/css" href="../DataTables/media/css/dataTables.jqueryui.min.css">
+<link type="text/css" rel="stylesheet" href="../css/default_style.css">
+<link type="text/css" rel="stylesheet" href="../css/extstyle.css">
+<head>
+	<title>Govt.Medical College Hospital</title>
+	<script src="../js/jquery2.js"></script>
+	<script src="../js/jquery3.js"></script>
+	<script type="text/javascript" charset="utf8" src="../DataTables/media/js/jquery.dataTables.js"></script>
+	<script type="text/javascript" charset="utf8" src="../DataTables/media/js/dataTables.jqueryui.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/calendar.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/lang/calendar-en.js"></script>
+	<script type="text/javascript" src="../js/jscalendar/calendar-setup.js"></script>
+	
+	<script>
+	$(function() {
+		$( "#supplier" ).autocomplete({
+		source: 'searchsupl_man.php',
+		minLength: 1
+		});
+		
+	});
+	function pdtautocomplete(val,element)
+		{ 
+		var supp_id=document.frm.supplier.value;
+		var func=document.getElementById("order_index").value;
+		//alert("func..."+func);
+		if(supp_id)
+		{
+		$(function() {
+			
+			$( "#product_sel1").autocomplete({
+			//source: 'searchPdt_manInv.php?supplier_id='+supp_id,
+			source: 'searchPdt_manInv.php?order_index='+func,
+			minLength: 1
+			});
+			
+		});
+		}
+		}
+	function pdtautocompleteloop(row)
+	{
+	var supp_id=document.frm.supplier.value;
+	var func=document.getElementById("order_index").value;
+		//alert(supp_id);
+		$(function() {
+			
+			$( "#product_sel"+row).autocomplete({
+			source: 'searchPdt_manInv.php?order_index='+func,
+			minLength: 1
+			});
+			
+		});
+	}
+	function autosearch(val,kv)
+	{
+		//alert(' v = '+val+' kv '+kv.keyCode);
+		//counter_index=document.getElementById('txt_counter_index').value.trim();
+		var supp_id=document.frm.supplier.value;
+		var func=document.getElementById("order_index").value;
+		var i=0;
+		if (kv.keyCode == 113) //alert("F2"); 
+		{
+		if(func)
+		{
+			window.open("purchase_pdt_search.php?row_id="+val+"&order_index="+func ,"_blank",'scrollbars=yes,resizable=yes,width=900,height=400');
+		}
+		else
+		alert("Please Choose Order Id!"); 
+		}
+		$(document).keypress(function(k)
+		{
+			
+			//console.log(k.keyCode);			
+				if (k.keyCode == 13) 
+				addmoreproduct();
+			
+		});
+		
+	}
+	function find_tot_qty(id)
+	{
+			pack_qty=qty=free_pack=replace_pack=0;
+			 pack_qty=parseFloat(document.getElementById("txt_pack"+id).value.trim());
+			 if(!pack_qty)
+			 pack_qty=0;
+			 qty=parseFloat(document.getElementById("txt_qty"+id).value.trim());
+			 if(!qty)
+			 qty=0;
+			 free_pack=parseFloat(document.getElementById("txt_free_pack"+id).value.trim());
+			 if(!free_pack)
+			 free_pack=0;
+			 replace_pack=parseFloat(document.getElementById("txt_replace"+id).value.trim());
+			 if(!replace_pack)
+			 replace_pack=0;
+			 tot_qty=0;
+			tot_qty=pack_qty * qty;
+			tot_qty=tot_qty+(pack_qty*free_pack);
+			tot_qty=tot_qty+(pack_qty*replace_pack);
+			document.getElementById("txt_tot_qty"+id).value="";
+			document.getElementById("txt_tot_qty"+id).value=tot_qty;
+			find_tot_tax(id);
+			tot_amt_cal(id);
+	}
+	function tax_Change(value)
+	{
+		for(i=1;i<=100;i++)
+		{
+			find_tot_tax(i);
+		}
+	}
+	
+	function find_tot_tax(id)
+	{
+			var cmb_tax=document.getElementById("cmb_tax").value.trim();
+			mrp=supr=stax=tot_qty=crate=amount=0;
+			mrp=parseFloat(document.getElementById("txt_mrp"+id).value.trim());
+			if(!mrp)
+			mrp=0;
+			 supr=parseFloat(document.getElementById("txt_supr"+id).value.trim());
+			 if(!supr)
+			 supr=0;
+			 stax=parseFloat(document.getElementById("txt_stax"+id).value.trim());
+			 if(!stax)
+			 stax=0;
+			if(cmb_tax=="MRP")
+			tot_qty=mrp*(stax/100);
+			else if(cmb_tax=="SR")
+			tot_qty=supr*(stax/100);
+			
+			//alert(tot_qty);
+			document.getElementById("txt_atax_amt"+id).value=tot_qty.toFixed(2);
+			ax=parseFloat(document.getElementById("txt_atax_amt"+id).value.trim());
+			if(!ax)
+			ax=0;
+			crate=supr+ax;
+			document.getElementById("txt_c_rate"+id).value=crate.toFixed(2);
+			tot_amt_cal(id);
+			
+	}
+	function tot_amt_cal(id)
+	{
+		c_rate=qty=amt=0;
+		qty=parseFloat(document.getElementById("txt_tot_qty"+id).value);
+		if(!qty)
+		qty=0;
+		c_rate=parseFloat(document.getElementById("txt_c_rate"+id).value);
+		if(!c_rate)
+		c_rate=0;
+		amt=qty*c_rate;
+		document.getElementById("txt_amt"+id).value="";
+		document.getElementById("txt_amt"+id).value=amt.toFixed(2);
+		grant_amt_cal();
+	}
+	function grant_amt_cal()
+	{
+			grand_amt=0;
+			var prod_num=document.getElementById('product_num').value;
+			prod_num_arr=prod_num.split('~');
+			//alert(prod_num_arr);
+			prod_num_arr[0]=1;
+			for(var i=0;i<prod_num_arr.length;i++)
+			{
+					
+					ind_amt=parseFloat(document.getElementById("txt_amt"+prod_num_arr[i]).value);
+					if(!ind_amt)
+					ind_amt=0;
+					grand_amt=grand_amt+ind_amt;
+			}
+			document.getElementById("txt_grand_tot_amt").value="";
+			document.getElementById("txt_grand_tot_amt").value=grand_amt.toFixed(2);
+			find_pay_amt();
+			
+	}
+	function find_pay_amt()
+	{
+			adj_amt=grand_amt=grand_amt=pay=0;
+			grand_amt=parseFloat(document.getElementById("txt_grand_tot_amt").value);
+			if(!grand_amt)
+			grand_amt=0;
+			adj_amt=parseFloat(document.getElementById("txt_adj_amt").value);
+			if(!adj_amt)
+			adj_amt=0;
+			pay=grand_amt-adj_amt;
+			document.getElementById("txt_pay").value=pay.toFixed(2);
+	}
+	function chk_sr_rate(id)
+	{
+			var str_check=stringchknum(document.getElementById('txt_sr'+id));
+			if(str_check==true)
+			{
+					sr=parseFloat(document.getElementById('txt_sr'+id).value.trim());
+					mrp=parseFloat(document.getElementById("txt_mrp"+id).value.trim());
+					supr=parseFloat(document.getElementById("txt_c_rate"+id).value.trim());
+					if(mrp >= sr &&  sr >= supr)
+					{
+						return true;
+					}
+					else
+					{
+						document.getElementById('txt_sr'+id).value="";
+						alert("Selling Rate must be less than mrp and greater than Supplier rate");
+						document.getElementById('txt_sr'+id).focus();
+						return false;
+					}
+			}
+			else
+			return false;
+			
+	}
+
+		function resetall()
+		{
+			//document.getElementById("butn_company").value='Add Company';
+			window.parent.location.href='chequedetails.php';
+		}
+
+		function fullvalid(btnid)
+		{
+			if(!document.getElementById("txt_invoice_no").value.trim())
+			{
+				alert("Please Enter A Invoice Number");
+				document.getElementById("txt_invoice_no").focus();
+				return false;
+			}
+			else if(!document.getElementById("txt_inv_date").value.trim())
+			{
+				alert("Please select A Invoice date");
+				document.getElementById("txt_inv_date").focus();
+				return false;
+			}
+			else if(!document.getElementById("txt_rcvd_date").value.trim())
+			{
+				alert("Please select A Received date");
+				document.getElementById("txt_rcvd_date").focus();
+				return false;
+			}
+			else if(!document.getElementById("supplier").value.trim())
+			{
+				alert("Please Enter A Supplier Name");
+				document.getElementById("supplier").focus();
+				return false;
+			}
+			/*else if(!document.getElementById("txt_lr").value.trim())
+			{
+				alert("Please Enter A LR No");
+				document.getElementById("txt_lr").focus();
+				return false;
+			}*/
+			else if(document.getElementById("stck_chckr").value==0)
+			{
+				alert("Please Select Stock Checked Person");
+				document.getElementById("stck_chckr").focus();
+				return false;
+			}
+			else
+			{
+					var prod_num=document.getElementById('product_num').value;
+					prod_num_arr=prod_num.split('~');
+					prod_num_arr[0]=1;
+					for(var i=0;i<prod_num_arr.length;i++)
+					{
+							 if(!document.getElementById("txt_prod_code"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Choose a product");
+								document.getElementById("product_sel"+prod_num_arr[i]).focus();
+								return false;
+							}
+							else if(!document.getElementById("txt_batch"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a Batch Id");
+								document.getElementById("txt_batch"+prod_num_arr[i]).focus();
+								return false;
+							}
+							else  if(!document.getElementById("txt_exp_date"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a Expiry Date");
+								document.getElementById("txt_exp_date"+prod_num_arr[i]).focus();
+								return false;
+								
+							}
+							else  if(!document.getElementById("txt_qty"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a Quantity");
+								document.getElementById("txt_qty"+prod_num_arr[i]).focus();
+								return false;
+								
+							}
+							else  if(!document.getElementById("txt_mrp"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a Price of Product");
+								document.getElementById("txt_mrp"+prod_num_arr[i]).focus();
+								return false;
+								
+							}
+							else  if(!document.getElementById("txt_supr"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a Supplier Rate");
+								document.getElementById("txt_supr"+prod_num_arr[i]).focus();
+								return false;
+								
+							}
+							else  if(!document.getElementById("txt_stax"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a Tax in %");
+								document.getElementById("txt_stax"+prod_num_arr[i]).focus();
+								return false;
+								
+							}
+							else  if(!document.getElementById("txt_sr"+prod_num_arr[i]).value.trim())
+							{
+								
+								alert("Please Enter a SR amount");
+								document.getElementById("txt_sr"+prod_num_arr[i]).focus();
+								return false;
+								
+							}
+							
+					}
+					
+					var proceed=confirm("Do you want Proceed");
+					if(proceed==true)
+					{
+							return true;
+					}
+					else
+					return false;
+			}
+			
+		}
+
+		function addmoreproduct()
+		{
+			
+			var times=document.getElementById("product_num").value;
+			
+			if(times=="")
+			{
+				timesdis=2;
+				
+			}
+			else
+			{
+				var sp_vlu=times.split('~')
+				var len=sp_vlu.length;
+				var vlaid=sp_vlu[len-1];
+				timesdis=parseInt(vlaid);
+				timesdis=timesdis+1;
+			}
+			var product_prev=timesdis-1;
+			
+			if(document.getElementById("product_sel"+product_prev).value==0  && document.getElementById("txt_product_name"+product_prev).value.trim() =="")
+			{
+				alert("Please Select Product");
+				document.getElementById("product_sel"+product_prev).focus();
+				return false;
+				
+			}
+			else
+			if(!document.getElementById("txt_batch"+product_prev).value.trim())
+			{
+				alert("Please Enter Batch No of Product");
+				document.getElementById("txt_batch"+product_prev).focus();
+				return false;
+			}
+			else
+			if(!document.getElementById("txt_exp_date"+product_prev).value.trim())
+			{
+				alert("Please Enter Expiry date of Product");
+				document.getElementById("txt_exp_date"+product_prev).focus();
+				return false;
+			}
+			else
+			{
+				
+						document.getElementById("product_sel"+product_prev).style.display="";
+						//document.getElementById('txt_product_name'+product_prev).style.display=""; ////commented by mm for enabling product_sel
+						
+						//document.getElementById('txt_prod_code'+id).value=value;
+				document.getElementById('added'+timesdis).style.display="";
+				
+				vlaid=times+'~'+timesdis;
+				
+				document.getElementById("product_num").value=vlaid;
+			}
+		}
+		function delproduct(im)
+		{
+			var times=document.getElementById("product_num").value;
+			var sp_vlu=times.split('~')
+			var len=sp_vlu.length;
+			var dispvl="";
+			
+			for(var j=0;j<=len-1;j++)
+			{
+				if(sp_vlu[j]==im)
+				{
+					document.getElementById('added'+im).style.display="none";
+					sp_vlu[j]=0;
+					
+				}
+				if(sp_vlu[j]!="")
+				{
+					dispvl=dispvl+'~'+sp_vlu[j];
+					
+				}
+				
+			}
+			
+			document.getElementById("product_num").value=dispvl;
+			
+		}
+		function go_print()
+			{
+					var txt_invoice_index=document.getElementById("txt_invoice_index").value;
+					if(txt_invoice_index)
+					window.open ('counter_issue_pdf.php?invoice_index='+txt_invoice_index);
+			}
+		function chk_batch(cur_btch,id)
+		{
+			if(cur_btch && id)
+			{
+				var prdct=document.getElementById("product_sel"+id).value;
+				if(prdct)
+				{
+					var flag=0;
+					for(var i=1;i<id;i++)
+					{
+						var chk_prdct=document.getElementById("product_sel"+i).value;
+						var chk_btch=document.getElementById("txt_batch"+i).value;
+						if(chk_prdct==prdct && chk_btch==cur_btch)
+						{
+							flag=1;
+							break;
+						}
+						
+					}
+					if(flag==1)
+					{
+						alert("The Product is alredyexisted with the same batch id");
+						document.getElementById("txt_batch"+id).value="";
+						document.getElementById("txt_batch"+id).fovus();
+					}
+				}
+			}
+			
+		}
+
+		
+		
+	</script>
+	<style type="text/css">
+	.mandatory
+	{
+		color:red;
+	}
+	</style>
+	<style type="text/css"> 
+	@import url("../js/jscalendar/calendar-win2k-cold-2.css"); 
+	</style>
+	<style type="text/css"> 
+	@import url("../css/mcpmsstyle.css"); 
+	</style>
+</head>
+<body>
+<?php
+	MasterPageHeader("../");
+	?>
+	<br><br><br><br>
+	<form id="frm" name="frm" method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>" >
+	<div id="loading" align="center" style=" 
+				width: 100%;
+		   height: 100%;
+		   top: 0px;
+		   left: 0px;
+		   position: fixed;
+		   display: none;
+		   opacity: 0.7;
+		   background-color: #fff;
+		   z-index: 100;
+		   text-align: center;" > 
+	  <p align="center" style="font-size: large; top:50px; left:30px;">
+	
+		<img align="" src="../images/processing.gif" width="5%" height="5%" style="position: absolute;
+  top: 350px;
+  left: 520px;
+  z-index: 100; ">
+		
+	  </p>
+</div>
+	
+	<input type="hidden" name="txt_invoice_index" id="txt_invoice_index" value="">
+	<input type="hidden" name="product_num" id="product_num" value="">
+	<input type="hidden" name="txt_app_stat" id="txt_app_stat" value="">
+	<table width="90%" cellpadding="3" cellspacing="3" border="0" align="center" class="tb_main1m">
+		<tr class="headerrow">
+			<td colspan="6" align="center"><b>PURCHASE INVOICE </b></td>
+		</tr>
+		<tr>
+		<td colspan="4" >
+		          <fieldset  class="fieldsetnew1" >
+		        <table >
+                  <tr>
+                    <td colspan="6" ><legend>Invoice Details</legend>
+                        </td>
+                  </tr>
+                  <tr>
+                    <td width="139" align="left">Ref No</span></td>
+                    <td width="15">:</td>
+                    <td width="219" ><input type="text" name="intend_num" id="intend_num" value="<?php print($nextid); ?>" class="txtboxreadonly" maxlength="20" ></td>
+                    <td width="87" rowspan="5" align="left">Invoice No. </td>
+                    <td width="17" rowspan="5" >:</td>
+                    <td width="224" rowspan="5" >
+					<input type="hidden" id="order_count"/>
+					<div id="order_sel_box" style='
+					height:200px;  
+					display: block;
+					padding: 8px 20px 5px 10px;
+					border: 1px #dadada solid;
+					background-color:#FFFFFF;
+					overflow: auto;
+					width: 200px;'>
+                     </div></td>
+<td width="211" rowspan="6" align="left"><input type="hidden" name="order_no" id="order_no">
+					<div id="order_det_box" style="display:block; 
+					padding: 8px 20px 5px 
+					border: 1px #dadada solid;
+					background-color:#FFFFFF;
+					overflow: auto;
+					height:200px;  
+					width: 102%;'" >
+					
+					</div>
+					</td>					
+                  </tr>
+                  <tr>
+                    <td align="left">Issue Date <span class="mandatory">*</span></td>
+                    <td >:</td>
+                    <td ><input type="text" name="txt_inv_date" id="txt_inv_date" value="<?php echo $curnt_date;?>" onBlur="checkDate(this);" class="txtbox"  maxlength="10">
+                        <img src="../images/cal.gif" width="20" height="18" border="0" align="absmiddle" id="cal1"/>
+                        <script type="text/javascript">
+				Calendar.setup({
+				inputField : "txt_inv_date",
+				ifFormat : "%d/%m/%Y",
+				button : "cal1"
+				}); 
+			    </script></td>
+                  </tr>
+                  <tr>
+                    <td  align="left">Cheque Date<span class="mandatory">*</span></td>
+                    <td >:</td>
+                    <td ><input type="text" name="txt_rcvd_date" id="txt_rcvd_date" value="<?php echo $curnt_date;?>" onBlur="checkDate(this);" class="txtbox"  maxlength="10">
+                        <img src="../images/cal.gif" width="20" height="18" border="0" align="absmiddle" id="cal2"/>
+                        <script type="text/javascript">
+				Calendar.setup({
+				inputField : "txt_rcvd_date",
+				ifFormat : "%d/%m/%Y",
+				button : "cal2"
+				}); 
+			</script></td>
+                  </tr>
+                  <tr>
+                    <td  align="left"> Supplier Id <span class="mandatory">*</span></td>
+                    <td >:</td>
+                    <td ><input type="text" name="supplier" id="supplier" class="txtbox"  maxlength="20" onBlur="loadOrder_product(this,'Load_Supplier');">
+					<input type="hidden" name="order_index" id="order_index" value="">
+					
+					</td>
+                  </tr>
+                  <tr>
+                  <!--  <td  align="left"> LR No. <span class="mandatory">*</span></td>-->
+				  <td  align="left"> Bank Name</td>
+                    <td >:</td>
+                    <td ><input type="text" name="txt_lr" id="txt_lr" class="txtbox"  maxlength="20"/></td>
+                  </tr>
+                  <tr>
+                    <td  align="left"> DD No <span class="mandatory">*</span></td>
+                    <td >:</td>
+                    <td ><input type="text" name="txt_lr" id="txt_lr" class="txtbox"  maxlength="20"/>
+                    </td>
+			        <td align="left"> Amount. </td>
+			        <td >:</td>
+			        <td ><input name="txt_despatch" id="txt_despatch" type="text"></td>
+                  </tr>
+                  <tr>
+                    <td>&nbsp;</td>
+                    <td></td>
+                    <td align="right">&nbsp;</td>
+                    <td align="left">&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td></td>
+                  </tr>
+                                                                    </table>
+		          </fieldset>
+         </td>
+   <td colspan="2"></td>
+  </tr>
+	  <tr>
+		<td colspan="4" >
+		    </td>
+    <td colspan="2"></td>
+  	</tr>
+		<tr>
+			<td width="17%">&nbsp;</td>
+			<td width="1%"></td>
+			<td width="36%" align="right"><input type="submit" name="butn_save" id="butn_save" value="Save" onClick="return fullvalid(this.id);"/>
+															 <input name="btn_approve" id="btn_approve" type="submit" style="display:none;" value="Approve"></td>
+															 <input type="Button" name="btn_print" id="btn_print" class="button1m" value="Print" onClick="go_print();" style=" display : none "></td>
+			<td width="40%" align="left"><input type="reset" name="butn_clear" id="butn_clear" value="Clear" onClick="return resetall();"/></td></td>
+			<td width="5%">&nbsp;</td>
+			<td width="1%"></td>
+			
+		</tr>
+		</table>
+		</form>
+		<table width="90%" align="center">
+		<tr>
+			<td ><table id="cheque_grid" class="display"  cellspacing="0" width="100%" >
+	<thead>
+	  <tr >
+		<th >Invoice Number</th>
+		<th >Invoice Date</th>
+		<th >Supplier Id</th>
+		<th >Received Date</th>
+		<th >Amount</th>
+		<th >Approve Status</th>
+		<th>Edit</th>
+	</tr>
+	 </thead>
+	 <tfoot>
+	  <tr >
+		<th >Invoice Number</th>
+		<th >Invoice Date</th>
+		<th >Supplier Id</th>
+		<th >Received Date</th>
+		<th >Amount</th>
+		<th >Approve Status</th>
+		<th>Edit</th>
+	</tr>
+	</tfoot>
+	</table></td>
+		</tr>
+		</table>
+	<script type="text/javascript">
+		$(document).ready(
+		function(){
+				$('#cheque_grid').DataTable({
+					 "order": [ 1, 'desc' ],
+					
+					 "processing": true,
+					"serverSide": true,
+					 "columnDefs": [{ "orderable": false, "searchable": false, "targets": 6 }],
+					"sAjaxSource": "cheque_grid.php"
+				});
+				
+		  		$('#cheque_grid thead').css(
+				{
+				'cursor':'pointer',
+				'font-size':'small'
+				}
+				);
+				$('#cheque_grid tbody,tfoot').css(
+				{
+				
+				'font-size':'small'
+				}
+				
+				);
+				
+		});
+	</script>
+	
+	
+</body>
+</html>
